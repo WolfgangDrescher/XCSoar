@@ -4,6 +4,7 @@
 #pragma once
 
 #include "LabelShape.hpp"
+#include "ui/canvas/Color.hpp"
 
 #include <cstdint>
 
@@ -16,17 +17,6 @@ void
 RenderShadowedText(Canvas &canvas, const char *text,
                    PixelPoint p,
                    bool inverted) noexcept;
-
-/**
- * Draw the box of a #LabelShape::PILL and its shadow, e.g. as the
- * background of something which is not text.
- *
- * @param opacity scales the pill's opacity, for fading it out; only
- * OpenGL honours it
- */
-void
-DrawPill(Canvas &canvas, const PixelRect &rc,
-         uint8_t opacity=0xff) noexcept;
 
 struct TextInBoxMode {
   enum Alignment : uint8_t {
@@ -45,7 +35,32 @@ struct TextInBoxMode {
   Alignment align = Alignment::LEFT;
   VerticalPosition vertical_position = VerticalPosition::BELOW;
   bool move_in_view = false;
+
+  /**
+   * Fill this fraction (0..1) of a #LabelShape::PILL from the left,
+   * like a progress bar.  Negative means no fill.
+   */
+  float fill = -1;
+
+  /**
+   * The colours of a #LabelShape::PILL, e.g. red and white for a
+   * warning.
+   */
+  Color pill_color = COLOR_WHITE, text_color = COLOR_BLACK;
 };
+
+/**
+ * Draw the box of a #LabelShape::PILL and its shadow, e.g. as the
+ * background of something which is not text.
+ *
+ * @param fill see #TextInBoxMode::fill
+ * @param opacity scales the pill's opacity, for fading it out; only
+ * OpenGL honours it
+ */
+void
+DrawPill(Canvas &canvas, const PixelRect &rc,
+         Color color = COLOR_WHITE, float fill = -1,
+         uint8_t opacity = 0xff) noexcept;
 
 bool
 TextInBox(Canvas &canvas, const char *value, PixelPoint p,

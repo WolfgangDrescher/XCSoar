@@ -9,6 +9,7 @@
 #include "Math/Angle.hpp"
 #include "Screen/Layout.hpp"
 #include "util/UTF8.hpp"
+#include "Asset.hpp"
 
 #include <algorithm>
 
@@ -108,8 +109,70 @@ RenderShadowedText(Canvas &canvas, const char *text,
  */
 static constexpr uint8_t PILL_ALPHA = 0xf2;
 
+/**
+ * Half the height of a pill at the given x position.
+ */
+[[gnu::const]]
+static double
+PillHalfHeightAt(double x, double left_cx, double right_cx,
+                 double r) noexcept
+{
+  const double dx = x < left_cx
+    ? left_cx - x
+    : (x > right_cx ? x - right_cx : 0);
+  return dx < r ? sqrt(r * r - dx * dx) : 0;
+}
+
+/**
+ * Draw the fill of a #LabelShape::PILL: the pill, cut off by a
+ * vertical edge at the given fraction of its width.
+ */
+static void
+DrawPillFill(Canvas &canvas, const PixelRect &box, float fill) noexcept
+{
+  if (fill <= 0)
+    return;
+
+  /* stay inside the outline which some canvases draw */
+  const PixelRect rc = box.WithPadding(1);
+
+  const double r = rc.GetHeight() / 2.;
+  const double cy = rc.top + r;
+  const double left_cx = rc.left + r, right_cx = rc.right - r;
+  const double edge = rc.left + std::min(fill, 1.f) * rc.GetWidth();
+  const double edge_half_height =
+    PillHalfHeightAt(edge, left_cx, right_cx, r);
+
+  /* walk around the outline (left half circle, then the right one);
+     move whatever lies right of the edge onto it */
+  constexpr unsigned ARC_SEGMENTS = 12;
+  BulkPixelPoint points[2 * (ARC_SEGMENTS + 1)];
+  unsigned n = 0;
+  for (const unsigned side : {0u, 1u}) {
+    const double cx = side == 0 ? left_cx : right_cx;
+    for (unsigned i = 0; i <= ARC_SEGMENTS; ++i) {
+      const double a = M_PI * (0.5 + side + double(i) / ARC_SEGMENTS);
+      double x = cx + r * cos(a), y = cy - r * sin(a);
+      if (x > edge) {
+        x = edge;
+        y = std::clamp(y, cy - edge_half_height, cy + edge_half_height);
+      }
+
+      points[n++] = {int(lround(x)), int(lround(y))};
+    }
+  }
+
+  /* light enough for the black text on top of it */
+  canvas.Select(Brush(HasColors()
+                      ? Color(0xa8, 0xd4, 0xf0)
+                      : COLOR_LIGHT_GRAY));
+  canvas.SelectNullPen();
+  canvas.DrawPolygon(points, n);
+}
+
 void
-DrawPill(Canvas &canvas, const PixelRect &rc, uint8_t opacity) noexcept
+DrawPill(Canvas &canvas, const PixelRect &rc, Color color,
+         float fill, uint8_t opacity) noexcept
 {
   /* a pill: the diameter of the corners is the box's height */
   const PixelSize ellipse{unsigned(rc.GetHeight())};
@@ -150,17 +213,19 @@ DrawPill(Canvas &canvas, const PixelRect &rc, uint8_t opacity) noexcept
     canvas.Select(Pen(1, COLOR_BLACK.WithAlpha(opacity)));
 
   const ScopeAlphaBlend alpha_blend;
-  canvas.Select(Brush(COLOR_WHITE.WithAlpha(PILL_ALPHA * opacity / 0xff)));
+  canvas.Select(Brush(color.WithAlpha(PILL_ALPHA * opacity / 0xff)));
 #else
   (void)opacity;
 
   /* no shadow without OpenGL: a black outline sets the pill off the
      map */
   canvas.SelectBlackPen();
-  canvas.SelectWhiteBrush();
+  canvas.Select(Brush(color));
 #endif
 
   canvas.DrawRoundRectangle(rc, ellipse);
+
+  DrawPillFill(canvas, rc, fill);
 }
 
 // returns true if really wrote something
@@ -250,10 +315,10 @@ TextInBox(Canvas &canvas, const char *text, PixelPoint p,
     canvas.SetTextColor(COLOR_BLACK);
     canvas.DrawText(p, text);
   } else if (mode.shape == LabelShape::PILL) {
-    DrawPill(canvas, rc);
+    DrawPill(canvas, rc, mode.pill_color, mode.fill);
 
     canvas.SetBackgroundTransparent();
-    canvas.SetTextColor(COLOR_BLACK);
+    canvas.SetTextColor(mode.text_color);
     canvas.DrawText(p, text);
   } else if (mode.shape == LabelShape::FILLED) {
     canvas.SetBackgroundColor(COLOR_WHITE);

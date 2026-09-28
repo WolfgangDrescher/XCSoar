@@ -164,7 +164,7 @@ GlueMapWindow::DrawPageIndicator(Canvas &canvas) const noexcept
     (Layout::Scale(12) - int(Layout::GetTextPadding()));
   pill.top = pill.bottom - int(height);
 
-  DrawPill(canvas, pill, opacity);
+  DrawPill(canvas, pill, COLOR_WHITE, -1, opacity);
 
 #ifdef ENABLE_OPENGL
   const ScopeAlphaBlend alpha_blend;
