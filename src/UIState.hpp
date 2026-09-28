@@ -58,10 +58,18 @@ struct UIState {
   StaticString<32u> panel_name;
 
   /**
-   * The name of the InfoBox set shown next to the flight mode icon
-   * on the map: only a fixed set, and only while it is visible.
+   * The short title of the current page (see
+   * PageSettings::MakeShortTitle()), shown next to the flight mode
+   * icon on the map.
    */
-  StaticString<32u> map_infobox_set;
+  StaticString<64u> map_page_title;
+
+  /**
+   * The position of the current page, counting from 1, and the
+   * number of pages; 0 on a page which is not configured, e.g. "Map
+   * only".
+   */
+  unsigned map_page_number, map_page_count;
 
   /**
    * The text of the weather pill on the map: the source of the page's

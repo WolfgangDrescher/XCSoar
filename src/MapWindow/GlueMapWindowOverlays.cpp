@@ -384,16 +384,16 @@ GlueMapWindow::DrawGPSStatus(Canvas &canvas, const PixelRect &rc,
 PixelRect
 GlueMapWindow::GetFlightModeBulb(const PixelRect &rc) const noexcept
 {
-  /* like a thermometer above the map scale pill: the flight mode icon
-     is the bulb, the name of a fixed InfoBox set the tube; all flight
-     mode icons have the same size */
-  const int pill_height = GetPillHeight(*look.overlay.overlay_font);
+  /* like a thermometer in the bottom right corner, level with the map
+     scale pill: the flight mode icon is the bulb, the short title of
+     the page the tube; all flight mode icons have the same size */
+  const int scale_height = GetPillHeight(look.overlay.scale_font);
   const int gap = Layout::Scale(4);
   const PixelSize icon_size = look.cruise_mode_icon.GetSize();
+  const int middle = rc.bottom - (int)bottom_margin - gap - scale_height / 2;
 
-  return {{rc.left + gap,
-           rc.bottom - (int)bottom_margin - 2 * gap - pill_height
-           - (int)icon_size.height},
+  return {{rc.right - gap - (int)icon_size.width,
+           middle - (int)icon_size.height / 2},
           icon_size};
 }
 
@@ -417,37 +417,47 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
 
   const PixelRect bulb = GetFlightModeBulb(rc);
   const PixelPoint centre = bulb.GetCenter();
+  const unsigned radius = bulb.GetHeight() / 2;
 
 #ifdef ENABLE_OPENGL
   /* the bulb's shadow first, so the tube covers it */
   if (!IsSlowCPU())
-    DrawBoxShadow(bulb, BoxShadowStyle::FLOATING, bulb.GetHeight() / 2);
+    DrawBoxShadow(bulb, BoxShadowStyle::FLOATING, radius);
 #endif
 
-  if (const auto &infobox_set = GetUIState().map_infobox_set;
-      !infobox_set.empty()) {
-    /* the tube starts at the middle of the bulb, which hides its
-       round end */
+  /* the tube names the page, unless it is a plain map page */
+  const auto &ui_state = GetUIState();
+  if (!ui_state.map_page_title.empty() &&
+      !StringIsEqual(ui_state.map_page_title, _("Map"))) {
+    /* the tube ends at the middle of the bulb, which hides its round
+       end */
     const int padding = Layout::GetTextPadding();
     const int height = GetPillHeight(font);
-    const int text_x = bulb.right + padding;
+    const int text_width = font.TextSize(ui_state.map_page_title).width;
+    const int text_right = bulb.left - padding;
     const PixelRect tube{
-      {centre.x - height / 2, centre.y - height / 2},
-      PixelSize{text_x - centre.x + (int)font.TextSize(infobox_set).width
-                + height,
+      {text_right - text_width - height / 2, centre.y - height / 2},
+      PixelSize{centre.x + height / 2 - (text_right - text_width
+                                         - height / 2),
                 height},
     };
     DrawPill(canvas, tube);
 
     canvas.SetBackgroundTransparent();
     canvas.SetTextColor(COLOR_BLACK);
-    canvas.DrawText({text_x, centre.y - (int)font.GetHeight() / 2},
-                    infobox_set);
+    canvas.DrawText({text_right - text_width,
+                     centre.y - (int)font.GetHeight() / 2},
+                    ui_state.map_page_title);
   }
 
+  /* a smooth white disc under the icon covers the dark fringe of its
+     own white disc */
+  canvas.SelectNullPen();
+  canvas.SelectWhiteBrush();
+  canvas.DrawCircle(centre, radius);
+
   /* MaskedIcon::Draw() inverts greyscale icons when the canvas' text
-     colour suggests a dark background; this one brings its own white
-     disc */
+     colour suggests a dark background */
   canvas.SetTextColor(COLOR_BLACK);
   bmp->Draw(canvas, bulb.GetTopLeft());
 
@@ -477,11 +487,11 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
       break;
     };
 
-  /* bottom right, level with the flight mode icon, above the weather
-     pill */
+  /* bottom right, above the flight mode icon */
   bmp->Draw(canvas,
-            PixelPoint(rc.right - bmp->GetSize().width - Layout::Scale(6),
-                       centre.y - (int)bmp->GetSize().height / 2));
+            PixelPoint(centre.x - (int)bmp->GetSize().width / 2,
+                       bulb.top - Layout::Scale(4)
+                       - (int)bmp->GetSize().height));
 }
 
 void

@@ -435,8 +435,8 @@ private:
   void DrawMapScale(Canvas &canvas, const PixelRect &rc,
                     const MapWindowProjection &projection) const noexcept;
   /**
-   * The screen area of the bulb which holds the flight mode icon, in
-   * the bottom left corner above the map scale.
+   * The screen area of the flight mode icon, in the bottom right
+   * corner.
    */
   [[gnu::pure]]
   PixelRect GetFlightModeBulb(const PixelRect &rc) const noexcept;

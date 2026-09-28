@@ -315,11 +315,24 @@ UpdateMapHudInfo(UIState &state) noexcept
     ? overlay_layout.overlay
     : PageLayout::Overlay::NONE;
 
-  /* name a fixed InfoBox set, and only while it is visible; the
-     flight mode icon tells the set of the Auto mode */
-  state.map_infobox_set.clear();
-  if (state.auxiliary_enabled && !main_window->GetFullScreen())
-    state.map_infobox_set = state.panel_name;
+  /* the short title of the page; a page which is not configured
+     (e.g. "Map only") has no position */
+  const auto &page_settings = GetUISettings().pages;
+  state.map_page_number = state.map_page_count = 0;
+  if (!pages.special_page.IsDefined() &&
+      pages.current_index < page_settings.n_pages) {
+    char buffer[64];
+    state.map_page_title =
+      page_settings.MakeShortTitle(pages.current_index,
+                                   GetUISettings().info_boxes,
+                                   std::span{buffer});
+    state.map_page_number = pages.current_index + 1;
+    state.map_page_count = page_settings.n_pages;
+  } else
+    state.map_page_title = layout.infobox_config.enabled
+      ? _("Map")
+      : _("Full screen");
+
 
   state.map_overlay_title.clear();
   state.map_overlay_detailed = false;
