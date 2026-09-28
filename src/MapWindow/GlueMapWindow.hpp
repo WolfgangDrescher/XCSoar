@@ -24,6 +24,7 @@ struct Look;
 struct GestureLook;
 class TopographyThread;
 class TerrainThread;
+class GlidePolar;
 struct UIState;
 
 /**
@@ -470,6 +471,16 @@ private:
   [[gnu::pure]]
   PixelRect GetStatusPillRect(unsigned row,
                               const char *text) const noexcept;
+
+  static void FormatBallast(StaticString<32> &buffer,
+                            double litres) noexcept;
+
+  /**
+   * The screen area of the ballast pill: as wide as for a full tank.
+   */
+  [[gnu::pure]]
+  PixelRect GetBallastPillRect(unsigned row,
+                               const GlidePolar &polar) const noexcept;
 
   /**
    * Draw the pills in the top left corner which tell about the data

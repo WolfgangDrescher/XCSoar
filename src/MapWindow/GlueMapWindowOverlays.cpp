@@ -712,8 +712,7 @@ GlueMapWindow::GetStatusPillRect(unsigned row,
                                  const char *text) const noexcept
 {
   const Font &font = *look.overlay.overlay_font;
-  const int padding = Layout::GetTextPadding();
-  const int height = (int)font.GetHeight() + 2 * padding;
+  const int height = GetPillHeight(font);
   const int gap = Layout::Scale(4);
 
   /* the round ends of a pill take half its height on either side */
@@ -721,12 +720,30 @@ GlueMapWindow::GetStatusPillRect(unsigned row,
                             GetClientRect().top + gap +
                             (int)row * (height + gap)};
   return {top_left,
-          PixelSize{(int)font.TextSize(text).width + height + 1, height}};
+          PixelSize{(int)font.TextSize(text).width + height, height}};
+}
+
+void
+GlueMapWindow::FormatBallast(StaticString<32> &buffer, double litres) noexcept
+{
+  buffer.Format("%s %.0f l", _("Ballast"), litres);
+}
+
+PixelRect
+GlueMapWindow::GetBallastPillRect(unsigned row,
+                                  const GlidePolar &polar) const noexcept
+{
+  /* as wide as the full tank, so the pill keeps its width while the
+     digits change */
+  StaticString<32> widest;
+  FormatBallast(widest, std::max(polar.GetMaxBallast(),
+                                 polar.GetBallastLitres()));
+  return GetStatusPillRect(row, widest);
 }
 
 void
 GlueMapWindow::DrawStatusPills(Canvas &canvas,
-                               const PixelRect &rc) const noexcept
+                               [[maybe_unused]] const PixelRect &rc) const noexcept
 {
   StaticString<32> source;
   FormatDataSource(source, Basic());
@@ -738,35 +755,31 @@ GlueMapWindow::DrawStatusPills(Canvas &canvas,
   if (source.empty() && !ballast_dump)
     return;
 
-  canvas.Select(*look.overlay.overlay_font);
+  const Font &font = *look.overlay.overlay_font;
+  canvas.Select(font);
 
-  const int padding = Layout::GetTextPadding();
-
-  /* TextInBox() takes the position of the text */
-  const auto draw = [&](unsigned row, const char *text,
-                        TextInBoxMode mode){
-    const PixelRect pill = GetStatusPillRect(row, text);
-    TextInBox(canvas, text,
-              {pill.left + (int)pill.GetHeight() / 2 + 1, pill.top + padding},
-              mode, rc);
+  const auto draw = [&](const PixelRect &pill, const char *text,
+                        float fill){
+    DrawPill(canvas, pill, COLOR_WHITE, fill);
+    canvas.SetBackgroundTransparent();
+    canvas.SetTextColor(COLOR_BLACK);
+    canvas.DrawText({pill.left + (int)pill.GetHeight() / 2,
+                     pill.GetCenter().y - (int)font.GetHeight() / 2},
+                    text);
   };
-
-  TextInBoxMode mode;
-  mode.shape = LabelShape::PILL;
 
   unsigned row = 0;
   if (!source.empty())
-    draw(row++, source, mode);
+    draw(GetStatusPillRect(row++, source), source, -1);
 
   if (ballast_dump) {
     const auto &glide_polar = polar.glide_polar_task;
     StaticString<32> ballast;
-    ballast.Format("%s %.0f l", _("Ballast"),
-                   glide_polar.GetBallastLitres());
+    FormatBallast(ballast, glide_polar.GetBallastLitres());
 
     /* the pill empties along with the ballast */
-    mode.fill = glide_polar.GetBallastFraction();
-    draw(row, ballast, mode);
+    draw(GetBallastPillRect(row, glide_polar), ballast,
+         glide_polar.GetBallastFraction());
   }
 }
 
