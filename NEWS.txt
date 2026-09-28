@@ -99,6 +99,19 @@ Version 7.46 - not yet released
   - show a page indicator with one dot per configured screen page at
     the bottom of the map for two seconds after switching pages; the
     filled dot marks the current page
+  - split the text line above the map scale into pills: GPS warnings
+    at the top centre, simulator, replay and a running ballast dump in
+    the top left corner, the weather overlay in the bottom right
+    corner; drop AUTO, PAN and the page title from the map
+  - draw the map scale and the contour spacing as one pill, with an
+    "A" badge while auto zoom is on
+  - show the flight mode symbol in the bottom left corner, with the
+    name of a fixed InfoBox set attached to it
+  - tell in the weather pill when a forecast is not for the current
+    hour or has no data on the map
+  - show the litres left in the ballast pill, which empties with the
+    ballast
+  - open the replay dialogue by tapping the replay pill
 * airspace
   - keep airspace altitude labels readable when they would overlap #771
   - fill airspaces with a transparent colour; hatch patterns and the
@@ -326,6 +339,7 @@ Version 7.46 - not yet released
     patterns or the Airspace transparency setting
   - describe the gesture trail, its label and its vibration
   - describe the "Navigate to nearest point" task rule
+  - describe the pills on the map
 * development
   - build system: keep each CI target's download cache to itself; a
     bare downloads-$os- restore key handed one target another
