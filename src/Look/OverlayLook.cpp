@@ -3,15 +3,16 @@
 
 #include "OverlayLook.hpp"
 #include "Screen/Layout.hpp"
-#include "Resources.hpp"
+#include "Look/FontDescription.hpp"
 
 void
 OverlayLook::Initialise([[maybe_unused]] const Font &font, const Font &bold_font)
 {
-  map_scale_left_icon.LoadResource(IDB_MAPSCALE_LEFT_ALL, false);
-  map_scale_right_icon.LoadResource(IDB_MAPSCALE_RIGHT_ALL, false);
-  contour_spacing_icon.LoadResource(IDB_CONTOUR_SPACING_ALL, false);
   overlay_font = &bold_font;
+  /* four fifths of the bold font's size, from its capital height,
+     which is about 0.7 em */
+  scale_font.Load(FontDescription(bold_font.GetCapitalHeight() * 8 / 7,
+                                  true));
   crosshair_pen.Create(Pen::SOLID, Layout::ScalePenWidth(2), COLOR_DARK_GRAY);
   crosshair_pen_alias.Create(Pen::SOLID, Layout::ScalePenWidth(2), COLOR_WHITE);
 }

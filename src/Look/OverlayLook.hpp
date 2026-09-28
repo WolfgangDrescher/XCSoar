@@ -3,17 +3,17 @@
 
 #pragma once
 
-#include "ui/canvas/Icon.hpp"
 #include "ui/canvas/Font.hpp"
 #include "ui/canvas/Pen.hpp"
 
 struct OverlayLook {
 
-  MaskedIcon map_scale_left_icon;
-  MaskedIcon map_scale_right_icon;
-  MaskedIcon contour_spacing_icon;
-
   const Font *overlay_font;
+
+  /**
+   * A smaller font for the map scale pill.
+   */
+  Font scale_font;
 
   Pen crosshair_pen;
   Pen crosshair_pen_alias;
