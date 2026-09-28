@@ -10,6 +10,7 @@
 #include "Math/Angle.hpp"
 #include "Screen/Layout.hpp"
 #include "util/UTF8.hpp"
+#include "Asset.hpp"
 
 #include <algorithm>
 
@@ -167,7 +168,9 @@ DrawPillFill(Canvas &canvas, const PixelRect &box, float fill) noexcept
   }
 
   /* light enough for the black text on top of it */
-  canvas.Select(Brush(Color(0xd8, 0xd8, 0xd8)));
+  canvas.Select(Brush(HasColors()
+                      ? Color(0xc4, 0xec, 0xf6)
+                      : COLOR_LIGHT_GRAY));
   canvas.SelectNullPen();
   canvas.DrawPolygon(points, n);
 }
