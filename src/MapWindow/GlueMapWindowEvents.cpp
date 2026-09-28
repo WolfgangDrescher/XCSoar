@@ -168,27 +168,42 @@ GlueMapWindow::OnMouseMove(PixelPoint p, unsigned keys) noexcept
   }
 
   case DRAG_SIMULATOR:
-  case DRAG_REPLAY_PILL:
+  case DRAG_PILL:
     return true;
   }
 
   return MapWindow::OnMouseMove(p, keys);
 }
 
-bool
-GlueMapWindow::IsOnReplayPill(PixelPoint p) const noexcept
+GlueMapWindow::MapPill
+GlueMapWindow::GetPillAt(PixelPoint p) const noexcept
 {
-  const auto &basic = CommonInterface::Basic();
-  if (!basic.gps.replay)
-    return false;
-
-  StaticString<32> text;
-  FormatDataSource(text, basic);
-
   /* a pill is small for a finger: accept a tap next to it, too */
-  PixelRect rc = GetStatusPillRect(0, text);
-  rc.Grow(Layout::Scale(4));
-  return rc.Contains(p);
+  const auto contains = [p](PixelRect rc){
+    rc.Grow(Layout::Scale(4));
+    return rc.Contains(p);
+  };
+
+  const auto &basic = CommonInterface::Basic();
+  const auto &settings = CommonInterface::GetComputerSettings();
+
+  StaticString<32> source;
+  FormatDataSource(source, basic);
+  unsigned row = 0;
+  if (!source.empty() &&
+      contains(GetStatusPillRect(row++, source)) && basic.gps.replay)
+    return MapPill::REPLAY;
+
+  if (settings.polar.ballast_timer_active &&
+      contains(GetBallastPillRect(row, settings.polar.glide_polar_task)))
+    return MapPill::BALLAST;
+
+  StaticString<128> weather;
+  FormatWeatherPill(weather, CommonInterface::GetUIState());
+  if (!weather.empty() && contains(GetWeatherPillRect(weather)))
+    return MapPill::WEATHER;
+
+  return MapPill::NONE;
 }
 
 [[gnu::pure]]
@@ -231,8 +246,8 @@ GlueMapWindow::OnMouseDown(PixelPoint p) noexcept
     return true;
   }
 
-  if (IsOnReplayPill(p)) {
-    drag_mode = DRAG_REPLAY_PILL;
+  if (pressed_pill = GetPillAt(p); pressed_pill != MapPill::NONE) {
+    drag_mode = DRAG_PILL;
     SetCapture();
     return true;
   }
@@ -386,10 +401,27 @@ GlueMapWindow::OnMouseUp(PixelPoint p) noexcept
 
     break;
 
-  case DRAG_REPLAY_PILL:
+  case DRAG_PILL:
     /* sliding off the pill cancels */
-    if (IsOnReplayPill(p))
+    if (GetPillAt(p) != pressed_pill)
+      return true;
+
+    switch (pressed_pill) {
+    case MapPill::NONE:
+      break;
+
+    case MapPill::REPLAY:
       InputEvents::eventSetup("Replay");
+      break;
+
+    case MapPill::BALLAST:
+      InputEvents::eventSetup("Basic");
+      break;
+
+    case MapPill::WEATHER:
+      InputEvents::eventScreenModes("toggleweather");
+      break;
+    }
 
     return true;
 

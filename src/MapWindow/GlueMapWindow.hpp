@@ -87,10 +87,10 @@ class GlueMapWindow : public MapWindow {
     DRAG_SIMULATOR,
 
     /**
-     * A press on the replay pill; lifting the finger on it opens the
-     * replay dialog.
+     * A press on a pill (see #pressed_pill); lifting the finger on it
+     * runs its action.
      */
-    DRAG_REPLAY_PILL,
+    DRAG_PILL,
   } drag_mode = DRAG_NONE;
 
   GeoPoint drag_start_geopoint;
@@ -498,11 +498,31 @@ private:
   void DrawStatusPills(Canvas &canvas, const PixelRect &rc) const noexcept;
 
   /**
-   * Is the given point on the replay pill (a tap there opens the
-   * replay dialog)?
+   * The pills which react to a tap.
+   */
+  enum class MapPill : uint8_t {
+    NONE,
+
+    /** opens the replay dialog */
+    REPLAY,
+
+    /** opens the flight setup */
+    BALLAST,
+
+    /** shows and hides the weather controls */
+    WEATHER,
+  };
+
+  /**
+   * Which pill is at the given point?
    */
   [[gnu::pure]]
-  bool IsOnReplayPill(PixelPoint p) const noexcept;
+  MapPill GetPillAt(PixelPoint p) const noexcept;
+
+  /**
+   * The pill pressed in #DRAG_PILL.
+   */
+  MapPill pressed_pill = MapPill::NONE;
   void DrawGPSStatus(Canvas &canvas, const PixelRect &rc,
                      const NMEAInfo &info) const noexcept;
   void DrawCrossHairs(Canvas &canvas) const noexcept;
