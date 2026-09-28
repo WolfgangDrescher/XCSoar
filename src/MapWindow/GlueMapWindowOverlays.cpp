@@ -375,13 +375,32 @@ GlueMapWindow::DrawGPSStatus(Canvas &canvas, const PixelRect &rc,
             mode, rc);
 }
 
+PixelRect
+GlueMapWindow::GetFlightModeBulb(const PixelRect &rc) const noexcept
+{
+  /* like a thermometer above the map scale pill: the flight mode icon
+     is the bulb, the name of a fixed InfoBox set the tube; all flight
+     mode icons have the same size */
+  const int padding = Layout::GetTextPadding();
+  const int pill_height =
+    (int)look.overlay.overlay_font->GetHeight() + 2 * padding;
+  const int gap = Layout::Scale(4);
+  const PixelSize icon_size = look.cruise_mode_icon.GetSize();
+  const int diameter =
+    std::max(pill_height * 4 / 3,
+             (int)std::max(icon_size.width, icon_size.height)
+             + 3 * padding);
+
+  return {{rc.left + gap,
+           rc.bottom - (int)bottom_margin - 2 * gap - pill_height
+           - diameter},
+          PixelSize{diameter, diameter}};
+}
+
 void
 GlueMapWindow::DrawFlightMode(Canvas &canvas,
                               const PixelRect &rc) const noexcept
 {
-  int offset = 0;
-
-  // draw flight mode
   const MaskedIcon *bmp;
 
   if (Calculated().common_stats.task_type == TaskType::ABORT)
@@ -393,11 +412,32 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
   else
     bmp = &look.cruise_mode_icon;
 
-  offset += bmp->GetSize().width + Layout::Scale(6);
+  canvas.Select(*look.overlay.overlay_font);
 
-  bmp->Draw(canvas,
-            PixelPoint(rc.right - offset,
-                       rc.bottom - bottom_margin - bmp->GetSize().height - Layout::Scale(4)));
+  const PixelRect bulb = GetFlightModeBulb(rc);
+  const PixelPoint centre = bulb.GetCenter();
+  const int padding = Layout::GetTextPadding();
+
+  if (const auto &infobox_set = GetUIState().map_infobox_set;
+      !infobox_set.empty()) {
+    /* the tube starts under the bulb */
+    TextInBoxMode mode;
+    mode.shape = LabelShape::PILL;
+    mode.vertical_position = TextInBoxMode::VerticalPosition::CENTERED;
+    TextInBox(canvas, infobox_set,
+              {bulb.right + padding, centre.y}, mode, rc);
+  }
+
+  /* a pill as wide as it is high is a circle */
+  DrawPill(canvas, bulb);
+
+  /* MaskedIcon::Draw() inverts greyscale icons when the canvas' text
+     colour suggests a dark background; this one sits on the white
+     bulb */
+  canvas.SetTextColor(COLOR_BLACK);
+  const PixelSize icon_size = bmp->GetSize();
+  bmp->Draw(canvas, centre.At(-(int)icon_size.width / 2,
+                              -(int)icon_size.height / 2));
 
   // draw flarm status
   if (!GetMapSettings().show_flarm_alarm_level && !DEBUG_ALL_MAP_OVERLAYS)
@@ -425,11 +465,10 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
       break;
     };
 
-  offset += bmp->GetSize().width + Layout::Scale(6);
-
   bmp->Draw(canvas,
-            PixelPoint(rc.right - offset,
-                       rc.bottom - bottom_margin - bmp->GetSize().height - Layout::Scale(2)));
+            PixelPoint(rc.right - bmp->GetSize().width - Layout::Scale(6),
+                       rc.bottom - bottom_margin - bmp->GetSize().height
+                       - Layout::Scale(2)));
 }
 
 void
@@ -573,9 +612,6 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
   if (!ui_state.map_scale_page_title.empty()) {
     buffer += "| ";
     buffer += ui_state.map_scale_page_title;
-    buffer += " ";
-  } else if (ui_state.auxiliary_enabled) {
-    buffer += ui_state.panel_name;
     buffer += " ";
   }
 

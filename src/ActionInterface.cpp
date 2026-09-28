@@ -311,6 +311,12 @@ UpdateMapScalePageInfo(UIState &state) noexcept
     ? overlay_layout.overlay
     : PageLayout::Overlay::NONE;
 
+  /* name a fixed InfoBox set, and only while it is visible; the
+     flight mode icon tells the set of the Auto mode */
+  state.map_infobox_set.clear();
+  if (state.auxiliary_enabled && !main_window->GetFullScreen())
+    state.map_infobox_set = state.panel_name;
+
   state.map_scale_page_title.clear();
 
   if (overlay_layout.IsMapMain() &&

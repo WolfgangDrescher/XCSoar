@@ -58,6 +58,12 @@ struct UIState {
   StaticString<32u> panel_name;
 
   /**
+   * The name of the InfoBox set shown next to the flight mode icon
+   * on the map: only a fixed set, and only while it is visible.
+   */
+  StaticString<32u> map_infobox_set;
+
+  /**
    * Pre-rendered map page title for the map scale overlay (draw thread).
    * Empty when the current page has no weather overlay.
    */

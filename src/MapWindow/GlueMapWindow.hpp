@@ -430,6 +430,13 @@ private:
   void DrawGesture(Canvas &canvas) const noexcept;
   void DrawMapScale(Canvas &canvas, const PixelRect &rc,
                     const MapWindowProjection &projection) const noexcept;
+  /**
+   * The screen area of the bulb which holds the flight mode icon, in
+   * the bottom left corner above the map scale.
+   */
+  [[gnu::pure]]
+  PixelRect GetFlightModeBulb(const PixelRect &rc) const noexcept;
+
   void DrawFlightMode(Canvas &canvas, const PixelRect &rc) const noexcept;
 
   /**

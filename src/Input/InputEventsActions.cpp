@@ -254,6 +254,8 @@ InputEvents::eventScreenModes(const char *misc)
   } else if (StringIsEqual(misc, "togglefull")) {
     CommonInterface::main_window->SetFullScreen(
         !CommonInterface::main_window->GetFullScreen());
+    /* the map names the InfoBox set only while it is visible */
+    ActionInterface::SendUIState();
   } else if (StringIsEqual(misc, "show")) {
     if (CommonInterface::main_window->GetFullScreen())
       Message::AddMessage(_("Screen Mode Full"));
