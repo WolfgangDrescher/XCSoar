@@ -81,6 +81,12 @@ class GlueMapWindow : public MapWindow {
     DRAG_PAN,
     DRAG_GESTURE,
     DRAG_SIMULATOR,
+
+    /**
+     * A press on the replay pill; lifting the finger on it opens the
+     * replay dialog.
+     */
+    DRAG_REPLAY_PILL,
   } drag_mode = DRAG_NONE;
 
   GeoPoint drag_start_geopoint;
@@ -446,6 +452,13 @@ private:
    * source (simulator, replay) and a running ballast dump.
    */
   void DrawStatusPills(Canvas &canvas, const PixelRect &rc) const noexcept;
+
+  /**
+   * Is the given point on the replay pill (a tap there opens the
+   * replay dialog)?
+   */
+  [[gnu::pure]]
+  bool IsOnReplayPill(PixelPoint p) const noexcept;
   void DrawGPSStatus(Canvas &canvas, const PixelRect &rc,
                      const NMEAInfo &info) const noexcept;
   void DrawCrossHairs(Canvas &canvas) const noexcept;

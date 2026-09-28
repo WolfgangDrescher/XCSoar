@@ -168,10 +168,27 @@ GlueMapWindow::OnMouseMove(PixelPoint p, unsigned keys) noexcept
   }
 
   case DRAG_SIMULATOR:
+  case DRAG_REPLAY_PILL:
     return true;
   }
 
   return MapWindow::OnMouseMove(p, keys);
+}
+
+bool
+GlueMapWindow::IsOnReplayPill(PixelPoint p) const noexcept
+{
+  const auto &basic = CommonInterface::Basic();
+  if (!basic.gps.replay)
+    return false;
+
+  StaticString<32> text;
+  FormatDataSource(text, basic);
+
+  /* a pill is small for a finger: accept a tap next to it, too */
+  PixelRect rc = GetStatusPillRect(0, text);
+  rc.Grow(Layout::Scale(4));
+  return rc.Contains(p);
 }
 
 [[gnu::pure]]
@@ -211,6 +228,12 @@ GlueMapWindow::OnMouseDown(PixelPoint p) noexcept
        location instantly */
     const GeoPoint location = visible_projection.ScreenToGeo(p);
     backend_components->device_blackboard->SetSimulatorLocation(location);
+    return true;
+  }
+
+  if (IsOnReplayPill(p)) {
+    drag_mode = DRAG_REPLAY_PILL;
+    SetCapture();
     return true;
   }
 
@@ -362,6 +385,13 @@ GlueMapWindow::OnMouseUp(PixelPoint p) noexcept
     }
 
     break;
+
+  case DRAG_REPLAY_PILL:
+    /* sliding off the pill cancels */
+    if (IsOnReplayPill(p))
+      InputEvents::eventSetup("Replay");
+
+    return true;
 
   case DRAG_GESTURE:
     const char* gesture = gestures.Finish();
