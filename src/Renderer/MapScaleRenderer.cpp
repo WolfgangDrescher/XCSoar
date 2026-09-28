@@ -11,6 +11,9 @@
 #include "Renderer/TextInBox.hpp"
 #include "ui/canvas/Pen.hpp"
 
+#include <algorithm>
+#include <iterator>
+
 void
 RenderMapScale(Canvas &canvas,
                const WindowProjection& projection,
@@ -40,7 +43,7 @@ RenderMapScale(Canvas &canvas,
      between its arrows, an "A" badge while auto zoom is on, and the
      contour spacing behind a vertical separator */
   const int padding = Layout::GetTextPadding();
-  const int height = (int)font.GetHeight() + 2 * padding;
+  const int height = GetPillHeight(font);
   const int icon_height = (int)font.GetCapitalHeight() + padding;
   const int gap = Layout::Scale(4);
   const int left_icon_width =
@@ -85,24 +88,37 @@ RenderMapScale(Canvas &canvas,
   x += right_icon_width;
 
   if (auto_zoom) {
+    /* a dark badge with a white "A" drawn in lines, so the letter
+       keeps a dark margin all around */
     x += gap;
+    const int size = icon_height;
     canvas.SelectNullPen();
     canvas.SelectBlackBrush();
-    canvas.DrawRoundRectangle({{x, icon_top},
-                               PixelSize{icon_height, icon_height}},
-                              PixelSize(unsigned(icon_height) / 2));
-    canvas.SetTextColor(COLOR_WHITE);
-    const int a_width = canvas.CalcTextSize("A").width;
-    canvas.DrawText({x + (icon_height - a_width) / 2, text_top}, "A");
-    canvas.SetTextColor(COLOR_BLACK);
-    x += icon_height;
+    canvas.DrawRoundRectangle({{x, icon_top}, PixelSize{size, size}},
+                              PixelSize(unsigned(size) / 2));
+
+    const int margin = size / 4;
+    const int left = x + margin, right = x + size - margin;
+    const int top = icon_top + margin, bottom = icon_top + size - margin;
+    const int middle_x = (left + right) / 2;
+    /* the cross bar at two thirds of the height meets the legs */
+    const int bar = top + (bottom - top) * 2 / 3;
+    const int bar_half = (right - left) / 3;
+    canvas.Select(Pen(std::max(1, size / 8), COLOR_WHITE));
+    const BulkPixelPoint a[] = {
+      {left, bottom}, {middle_x, top}, {right, bottom},
+    };
+    canvas.DrawPolyline(a, std::size(a));
+    canvas.DrawLine({middle_x - bar_half, bar}, {middle_x + bar_half, bar});
+    x += size;
   }
 
   if (contour_spacing_m > 0) {
     x += gap;
-    canvas.Select(Pen(Layout::ScalePenWidth(1), COLOR_GRAY));
-    canvas.DrawLine({x + gap / 2, pill.top + padding},
-                    {x + gap / 2, pill.bottom - padding});
+    /* a light, fine separator which only hints at the grouping */
+    canvas.Select(Pen(Layout::ScaleFinePenWidth(1), COLOR_LIGHT_GRAY));
+    canvas.DrawLine({x + gap / 2, icon_top + icon_height / 4},
+                    {x + gap / 2, icon_top + icon_height * 3 / 4});
     x += 2 * gap;
 
     look.contour_spacing_icon.Draw(canvas, PixelPoint(x, icon_top),
