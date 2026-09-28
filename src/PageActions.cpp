@@ -657,9 +657,13 @@ PageActions::ToggleWeatherControls() noexcept
   auto &toggled = CommonInterface::SetUIState().pages.weather_controls_toggled;
   toggled = !toggled;
 
-  PageLayout active = layout;
-  active.bottom = ToggledBottom(layout);
-  LoadBottom(active);
+  /* a custom bottom widget (e.g. an airspace warning) stays; the
+     toggle applies when it is gone (see RestoreBottom()) */
+  if (layout.bottom != PageLayout::Bottom::CUSTOM) {
+    PageLayout active = layout;
+    active.bottom = ToggledBottom(layout);
+    LoadBottom(active);
+  }
 
   ActionInterface::SendUIState();
 }
