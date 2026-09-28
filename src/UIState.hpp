@@ -72,16 +72,21 @@ struct UIState {
   unsigned map_page_number, map_page_count;
 
   /**
-   * The text of the weather pill on the map: the source of the page's
-   * weather overlay, and while the bottom area does not show the
-   * weather controls also its layer and forecast offset.  Empty when
-   * the page has no weather overlay.
+   * The first line of the weather pill on the map: the source of the
+   * page's weather overlay.  Empty when the page has no weather
+   * overlay.
    */
-  StaticString<96> map_overlay_title;
+  StaticString<32> map_overlay_title;
 
   /**
-   * Does #map_overlay_title describe the overlay in detail, i.e. are
-   * the weather controls hidden?
+   * The second line of the weather pill: the layer and the forecast
+   * offset, while the bottom area does not show the weather controls.
+   */
+  StaticString<96> map_overlay_detail;
+
+  /**
+   * Does the weather pill describe the overlay in detail, i.e. are the
+   * weather controls hidden?
    */
   bool map_overlay_detailed;
 

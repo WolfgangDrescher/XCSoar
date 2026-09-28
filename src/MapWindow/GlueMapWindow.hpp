@@ -450,14 +450,17 @@ private:
   void DrawWeatherPill(Canvas &canvas, const PixelRect &rc) const noexcept;
 
   /**
-   * Format the text of the weather pill, cut off with an ellipsis if
-   * it is too long.
+   * Format the two lines of the weather pill, cut off with an
+   * ellipsis if they are too long.  The detail is empty while the
+   * weather controls show it.
    */
-  void FormatWeatherPill(StaticString<128> &buffer,
+  void FormatWeatherPill(StaticString<32> &title,
+                         StaticString<128> &detail,
                          const UIState &ui_state) const noexcept;
 
   [[gnu::pure]]
-  PixelRect GetWeatherPillRect(const char *text) const noexcept;
+  PixelRect GetWeatherPillRect(const char *title,
+                               const char *detail) const noexcept;
 
   /**
    * Format the text of the pill which tells about the data source

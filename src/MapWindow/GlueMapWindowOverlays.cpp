@@ -615,12 +615,37 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
                  contour_spacing_m, GetMapSettings().auto_zoom_enabled);
 }
 
+/**
+ * Cut the given text off with an ellipsis where it gets wider than
+ * the given width.
+ */
+template<std::size_t size>
+static void
+CutWithEllipsis(StaticString<size> &buffer, const Font &font,
+                unsigned max_width) noexcept
+{
+  if (font.TextSize(buffer).width <= max_width)
+    return;
+
+  /* drop characters until the text with an ellipsis fits */
+  StaticString<size> cut;
+  do {
+    buffer.buffer()[buffer.length() - 1] = '\0';
+    CropIncompleteUTF8(buffer.buffer());
+    cut.Format("%s…", buffer.c_str());
+  } while (!buffer.empty() && font.TextSize(cut).width > max_width);
+
+  buffer = cut;
+}
+
 void
-GlueMapWindow::FormatWeatherPill(StaticString<128> &buffer,
+GlueMapWindow::FormatWeatherPill(StaticString<32> &title,
+                                 StaticString<128> &detail,
                                  const UIState &ui_state) const noexcept
 {
-  buffer = ui_state.map_overlay_title.c_str();
-  if (buffer.empty())
+  title = ui_state.map_overlay_title.c_str();
+  detail = ui_state.map_overlay_detail.c_str();
+  if (title.empty())
     return;
 
   /* say so if the overlay has nothing on the map, lest the pilot take
@@ -641,41 +666,39 @@ GlueMapWindow::FormatWeatherPill(StaticString<128> &buffer,
 #endif
 
     if (!drawn) {
-      buffer += " ";
-      buffer += C_("Status", "No data");
+      if (!detail.empty())
+        detail += " ";
+      detail += C_("Status", "No data");
     }
   }
 
-  /* a long layer name must not reach into the map scale: cut it off
-     at half the width of the map */
+  /* a long layer name must not reach far into the map: cut it off at
+     half its width */
   const Font &font = *look.overlay.overlay_font;
   const unsigned max_width = GetClientRect().GetWidth() / 2
     - GetPillHeight(font);
-  if (font.TextSize(buffer).width <= max_width)
-    return;
-
-  /* drop characters until the text with an ellipsis fits */
-  StaticString<128> cut;
-  do {
-    buffer.buffer()[buffer.length() - 1] = '\0';
-    CropIncompleteUTF8(buffer.buffer());
-    cut.Format("%s…", buffer.c_str());
-  } while (!buffer.empty() && font.TextSize(cut).width > max_width);
-
-  buffer = cut;
+  CutWithEllipsis(title, font, max_width);
+  CutWithEllipsis(detail, font, max_width);
 }
 
 PixelRect
-GlueMapWindow::GetWeatherPillRect(const char *text) const noexcept
+GlueMapWindow::GetWeatherPillRect(const char *title,
+                                  const char *detail) const noexcept
 {
-  /* bottom right, level with the map scale pill */
+  /* bottom left, above the map scale pill; two lines if there is a
+     detail */
   const Font &font = *look.overlay.overlay_font;
-  const int height = GetPillHeight(font);
+  const int line_height = GetPillHeight(font);
+  const int lines = *detail != '\0' ? 2 : 1;
+  const int height = line_height + (lines - 1) * (int)font.GetHeight();
   const int gap = Layout::Scale(4);
-  const int width = (int)font.TextSize(text).width + height;
+  const int width = (int)std::max(font.TextSize(title).width,
+                                  font.TextSize(detail).width)
+    + line_height;
   const PixelRect rc = GetClientRect();
-  return {{rc.right - gap - width,
-           rc.bottom - (int)bottom_margin - gap - height},
+  const int scale_top = rc.bottom - (int)bottom_margin - gap
+    - GetPillHeight(look.overlay.scale_font);
+  return {{rc.left + gap, scale_top - gap - height},
           PixelSize{width, height}};
 }
 
@@ -683,22 +706,26 @@ void
 GlueMapWindow::DrawWeatherPill(Canvas &canvas,
                                [[maybe_unused]] const PixelRect &rc) const noexcept
 {
-  StaticString<128> buffer;
-  FormatWeatherPill(buffer, GetUIState());
-  if (buffer.empty())
+  StaticString<32> title;
+  StaticString<128> detail;
+  FormatWeatherPill(title, detail, GetUIState());
+  if (title.empty())
     return;
 
   const Font &font = *look.overlay.overlay_font;
   canvas.Select(font);
 
-  const PixelRect pill = GetWeatherPillRect(buffer);
-  DrawPill(canvas, pill);
+  const PixelRect pill = GetWeatherPillRect(title, detail);
+  const int line_height = GetPillHeight(font);
+  DrawPill(canvas, pill, COLOR_WHITE, -1, line_height);
 
   canvas.SetBackgroundTransparent();
   canvas.SetTextColor(COLOR_BLACK);
-  canvas.DrawText({pill.left + (int)pill.GetHeight() / 2,
-                   pill.GetCenter().y - (int)font.GetHeight() / 2},
-                  buffer);
+  const int x = pill.left + line_height / 2;
+  const int top = pill.top + (line_height - (int)font.GetHeight()) / 2;
+  canvas.DrawText({x, top}, title);
+  if (!detail.empty())
+    canvas.DrawText({x, top + (int)font.GetHeight()}, detail);
 }
 
 void

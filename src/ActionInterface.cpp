@@ -26,6 +26,7 @@
 #include "DataComponents.hpp"
 #include "LogFile.hpp"
 #include "Terrain/RasterTerrain.hpp"
+#include "Weather/Rasp/RaspStore.hpp"
 #include "util/StringBuilder.hxx"
 #include "util/UTF8.hpp"
 #include "time/BrokenDateTime.hpp"
@@ -333,40 +334,62 @@ UpdateMapHudInfo(UIState &state) noexcept
       ? _("Map")
       : _("Full screen");
 
-
   state.map_overlay_title.clear();
+  state.map_overlay_detail.clear();
   state.map_overlay_detailed = false;
   if (state.page_overlay == PageLayout::Overlay::NONE)
     return;
 
+  const RaspStore *rasp = DataGlobals::GetRasp().get();
+
+  {
+    BasicStringBuilder<char> builder{state.map_overlay_title.buffer(),
+                                     state.map_overlay_title.capacity()};
+    try {
+      AppendOverlayTitle(builder, overlay_layout, rasp, false);
+    } catch (BasicStringBuilder<char>::Overflow) {
+      CropIncompleteUTF8(state.map_overlay_title.buffer());
+    }
+  }
+
   /* the weather controls show the layer and the time themselves */
   state.map_overlay_detailed =
     PageActions::GetCurrentBottom() != PageLayout::Bottom::WEATHER_CONTROLS;
-
-  BasicStringBuilder<char> builder{state.map_overlay_title.buffer(),
-                                   state.map_overlay_title.capacity()};
-  try {
-    AppendOverlayTitle(builder, overlay_layout,
-                       DataGlobals::GetRasp().get(),
-                       state.map_overlay_detailed);
-  } catch (BasicStringBuilder<char>::Overflow) {
-    CropIncompleteUTF8(state.map_overlay_title.buffer());
-  }
-
   if (!state.map_overlay_detailed)
     return;
 
+  /* the layer is what follows the source */
+  StaticString<128> full;
+  full.clear();
+  {
+    BasicStringBuilder<char> builder{full.buffer(), full.capacity()};
+    try {
+      AppendOverlayTitle(builder, overlay_layout, rasp, true);
+    } catch (BasicStringBuilder<char>::Overflow) {
+      CropIncompleteUTF8(full.buffer());
+    }
+  }
+
+  const std::size_t source_length = state.map_overlay_title.length();
+  if (full.length() > source_length)
+    state.map_overlay_detail = full.c_str() + source_length + 1;
+
   /* a forecast which is not for now (the pilot looks ahead, or the
      data is old) looks just like one which is: tell the difference,
-     in whole hours; the forecasts are for the real day, even in a
-     replay of an old flight, so compare with the clock */
+     in whole hours, or in days beyond 99 hours; the forecasts are for
+     the real day, even in a replay of an old flight, so compare with
+     the clock */
   const BrokenDateTime now_utc = BrokenDateTime::NowUTC();
   const auto forecast_time = GetOverlayForecastTime(overlay_layout, now_utc);
   if (forecast_time != std::chrono::system_clock::time_point{}) {
     const auto hours = std::chrono::duration_cast<std::chrono::hours>
       (forecast_time - now_utc.ToTimePoint()).count();
-    if (hours != 0)
-      state.map_overlay_title.AppendFormat(" %+d h", (int)hours);
+    if (!state.map_overlay_detail.empty() && hours != 0)
+      state.map_overlay_detail += " ";
+    if (hours > 99 || hours < -99)
+      state.map_overlay_detail.AppendFormat("%+d d", (int)(hours / 24));
+    else if (hours != 0)
+      state.map_overlay_detail.AppendFormat("%+d h", (int)hours);
   }
 }
 

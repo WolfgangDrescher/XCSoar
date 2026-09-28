@@ -15,6 +15,7 @@ UIState::Clear()
   map_page_title.clear();
   map_page_number = map_page_count = 0;
   map_overlay_title.clear();
+  map_overlay_detail.clear();
   map_overlay_detailed = false;
   page_overlay = PageLayout::Overlay::NONE;
   pages.Clear();

@@ -198,9 +198,10 @@ GlueMapWindow::GetPillAt(PixelPoint p) const noexcept
       contains(GetBallastPillRect(row, settings.polar)))
     return MapPill::BALLAST;
 
-  StaticString<128> weather;
-  FormatWeatherPill(weather, CommonInterface::GetUIState());
-  if (!weather.empty() && contains(GetWeatherPillRect(weather)))
+  StaticString<32> weather;
+  StaticString<128> detail;
+  FormatWeatherPill(weather, detail, CommonInterface::GetUIState());
+  if (!weather.empty() && contains(GetWeatherPillRect(weather, detail)))
     return MapPill::WEATHER;
 
   return MapPill::NONE;
