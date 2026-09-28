@@ -65,9 +65,28 @@ Up (see left) zooms in, Down zooms out.\gesturespec{up}
 \end{quote}
 \end{enumerate}
 
-The map scale is displayed in the lower left corner of the moving map
-display. The indicated distance is measured from the left to the right border
-of the map display.
+The map scale is displayed in a pill in the lower left corner of the moving map
+display, together with the spacing of the terrain contours. The indicated
+distance is measured from the left to the right border of the map display.
+
+Labels which are not part of the map are drawn as pills:
+\begin{itemize}
+\item At the top centre, a red or yellow pill warns when the GPS is not
+  connected or waits for a fix.
+\item In the top left corner, pills tell about the data source
+  (\emph{Simulator}, or \emph{Replay} with its speed) and a running ballast
+  dump (\emph{Ballast} with the litres left; the pill empties with the
+  ballast).
+\item In the lower left corner, the flight mode symbol sits in a round bulb
+  above the map scale (see Section~\ref{sec:flightmodes}).  When the page
+  shows a fixed InfoBox set, its name is attached to the bulb like the tube of
+  a thermometer.
+\item In the lower right corner, a pill names the weather overlay of the page.
+  While the bottom area does not show the weather controls, it names the layer
+  as well, the difference to the current hour when the forecast is not for now
+  (e.g.\ `\emph{-10 h}'), and `\emph{No data}' when the overlay has nothing on
+  the map yet.
+\end{itemize}
 \marginpar{\includegraphics[angle=0,width=0.4\linewidth,keepaspectratio='true']{figures/zoom.png}}
 
 Compaq Aero Users. If you enable the Compaq Aero Game Keys (On the
@@ -88,7 +107,7 @@ independent of the following Auto Zoom settings.
 \subsection*{Auto Zoom}
 Auto Zoom automatically zooms in when approaching a waypoint to keep
 the waypoint at a reasonable screen distance. When \emph{Auto Zoom} is active,
-`AUTO' appears next to the map scale.
+a small `A' badge appears next to the map scale.
 \marginpar{\includegraphics[angle=0,width=0.4\linewidth,keepaspectratio='true']{figures/zoomauto.png}}
 
 To invoke Auto Zoom use the gesture \gesturespec{ud}
@@ -119,7 +138,7 @@ is particularly useful when task planning.
 \end{enumerate} 
 
 \sketch{figures/pan.png}
-When pan is active, the letters `PAN' appears next to the map scale.  While
+While
 panning the location of the focus stays in the middle of the display under the
 cross hairs. 
 
