@@ -102,7 +102,8 @@ Version 7.46 - not yet released
   - split the text line above the map scale into pills: GPS warnings
     at the top centre, simulator, replay and a running ballast dump in
     the top left corner, the weather overlay in the bottom right
-    corner; drop AUTO, PAN and the page title from the map
+    corner next to the map scale; drop AUTO, PAN and the page title
+    from the map
   - draw the map scale and the contour spacing as one pill, with an
     "A" badge while auto zoom is on
   - show the flight mode symbol in the bottom left corner, with the
@@ -111,7 +112,9 @@ Version 7.46 - not yet released
     hour or has no data on the map
   - show the litres left in the ballast pill, which empties with the
     ballast
-  - open the replay dialogue by tapping the replay pill
+  - open the replay dialogue, the flight setup or the weather controls
+    by tapping the replay, ballast or weather pill
+  - move the thermal band below the pills in the top left corner
 * airspace
   - keep airspace altitude labels readable when they would overlap #771
   - fill airspaces with a transparent colour; hatch patterns and the
