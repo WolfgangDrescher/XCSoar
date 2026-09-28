@@ -5,11 +5,11 @@
 #include "LabelBlock.hpp"
 #include "BoxShadowRenderer.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "ui/canvas/Font.hpp"
 #include "ui/canvas/Pen.hpp"
 #include "Math/Angle.hpp"
 #include "Screen/Layout.hpp"
 #include "util/UTF8.hpp"
-#include "Asset.hpp"
 
 #include <algorithm>
 
@@ -133,8 +133,12 @@ DrawPillFill(Canvas &canvas, const PixelRect &box, float fill) noexcept
   if (fill <= 0)
     return;
 
-  /* stay inside the outline which some canvases draw */
+#ifdef ENABLE_OPENGL
+  const PixelRect &rc = box;
+#else
+  /* stay inside the outline which this canvas draws */
   const PixelRect rc = box.WithPadding(1);
+#endif
 
   const double r = rc.GetHeight() / 2.;
   const double cy = rc.top + r;
@@ -163,11 +167,15 @@ DrawPillFill(Canvas &canvas, const PixelRect &box, float fill) noexcept
   }
 
   /* light enough for the black text on top of it */
-  canvas.Select(Brush(HasColors()
-                      ? Color(0xa8, 0xd4, 0xf0)
-                      : COLOR_LIGHT_GRAY));
+  canvas.Select(Brush(Color(0xd8, 0xd8, 0xd8)));
   canvas.SelectNullPen();
   canvas.DrawPolygon(points, n);
+}
+
+unsigned
+GetPillHeight(const Font &font) noexcept
+{
+  return font.GetHeight() + 2 * (Layout::GetTextPadding() / 2);
 }
 
 void
@@ -253,16 +261,19 @@ TextInBox(Canvas &canvas, const char *text, PixelPoint p,
 
   const unsigned padding = Layout::GetTextPadding();
 
-  /* the round ends of a pill need room of their own */
-  const unsigned side_padding = mode.shape == LabelShape::PILL
-    ? (tsize.height + 2 * padding) / 2
+  /* a pill is slimmer (see GetPillHeight()), and its round ends need
+     room of their own */
+  const bool pill = mode.shape == LabelShape::PILL;
+  const unsigned vertical_padding = pill ? padding / 2 : padding;
+  const unsigned side_padding = pill
+    ? (tsize.height + 2 * vertical_padding) / 2
     : padding;
 
   PixelRect rc;
   rc.left = p.x - side_padding - 1;
   rc.right = p.x + tsize.width + side_padding;
-  rc.top = p.y - (int)padding;
-  rc.bottom = p.y + tsize.height + padding;
+  rc.top = p.y - (int)vertical_padding;
+  rc.bottom = p.y + tsize.height + vertical_padding;
 
   if (mode.move_in_view) {
     auto offset = TextInBoxMoveInView(rc, map_rc);

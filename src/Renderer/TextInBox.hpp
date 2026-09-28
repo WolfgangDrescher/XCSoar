@@ -12,6 +12,7 @@ struct PixelPoint;
 struct PixelSize;
 struct PixelRect;
 class Canvas;
+class Font;
 class LabelBlock;
 void
 RenderShadowedText(Canvas &canvas, const char *text,
@@ -48,6 +49,14 @@ struct TextInBoxMode {
    */
   Color pill_color = COLOR_WHITE, text_color = COLOR_BLACK;
 };
+
+/**
+ * The height of a #LabelShape::PILL with one line of text in the
+ * given font.
+ */
+[[gnu::pure]]
+unsigned
+GetPillHeight(const Font &font) noexcept;
 
 /**
  * Draw the box of a #LabelShape::PILL and its shadow, e.g. as the
