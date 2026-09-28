@@ -13,6 +13,7 @@ PolarSettings::SetDefaults()
   bugs = 1;
   glide_polar_task = GlidePolar::Invalid();
   ballast_timer_active = false;
+  ballast_dump_start_litres = 0;
   auto_bugs = false;
 }
 

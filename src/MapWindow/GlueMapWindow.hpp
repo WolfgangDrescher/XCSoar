@@ -26,7 +26,7 @@ class TopographyThread;
 class TerrainThread;
 struct NMEAInfo;
 struct ComputerSettings;
-class GlidePolar;
+struct PolarSettings;
 struct UIState;
 
 /**
@@ -478,11 +478,12 @@ private:
                             double litres) noexcept;
 
   /**
-   * The screen area of the ballast pill: as wide as for a full tank.
+   * The screen area of the ballast pill: as wide as for the ballast
+   * when the dump started.
    */
   [[gnu::pure]]
   PixelRect GetBallastPillRect(unsigned row,
-                               const GlidePolar &polar) const noexcept;
+                               const PolarSettings &polar) const noexcept;
 
   /**
    * How many status pills are there in the top left corner?

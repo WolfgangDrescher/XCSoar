@@ -88,6 +88,12 @@ struct PolarSettings {
   bool ballast_timer_active;
 
   /**
+   * The ballast when the countdown timer started, in litres: the
+   * ballast pill on the map empties from there.
+   */
+  double ballast_dump_start_litres;
+
+  /**
    * Add 1% bugs each full hour?
    */
   bool auto_bugs;

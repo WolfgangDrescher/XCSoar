@@ -195,7 +195,7 @@ GlueMapWindow::GetPillAt(PixelPoint p) const noexcept
     return MapPill::REPLAY;
 
   if (settings.polar.ballast_timer_active &&
-      contains(GetBallastPillRect(row, settings.polar.glide_polar_task)))
+      contains(GetBallastPillRect(row, settings.polar)))
     return MapPill::BALLAST;
 
   StaticString<128> weather;

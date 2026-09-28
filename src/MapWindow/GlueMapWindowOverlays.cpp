@@ -731,13 +731,13 @@ GlueMapWindow::FormatBallast(StaticString<32> &buffer, double litres) noexcept
 
 PixelRect
 GlueMapWindow::GetBallastPillRect(unsigned row,
-                                  const GlidePolar &polar) const noexcept
+                                  const PolarSettings &polar) const noexcept
 {
-  /* as wide as the full tank, so the pill keeps its width while the
-     digits change */
+  /* as wide as when the dump started, so the pill keeps its width
+     while the digits change */
   StaticString<32> widest;
-  FormatBallast(widest, std::max(polar.GetMaxBallast(),
-                                 polar.GetBallastLitres()));
+  FormatBallast(widest, std::max(polar.ballast_dump_start_litres,
+                                 polar.glide_polar_task.GetBallastLitres()));
   return GetStatusPillRect(row, widest);
 }
 
@@ -768,28 +768,36 @@ GlueMapWindow::DrawStatusPills(Canvas &canvas,
   const Font &font = *look.overlay.overlay_font;
   canvas.Select(font);
 
+  /* the text left-aligned, and a value right-aligned */
   const auto draw = [&](const PixelRect &pill, const char *text,
-                        float fill){
+                        const char *value, float fill){
     DrawPill(canvas, pill, COLOR_WHITE, fill);
     canvas.SetBackgroundTransparent();
     canvas.SetTextColor(COLOR_BLACK);
-    canvas.DrawText({pill.left + (int)pill.GetHeight() / 2,
-                     pill.GetCenter().y - (int)font.GetHeight() / 2},
+    const int text_top = pill.GetCenter().y - (int)font.GetHeight() / 2;
+    canvas.DrawText({pill.left + (int)pill.GetHeight() / 2, text_top},
                     text);
+    if (value != nullptr)
+      canvas.DrawText({pill.right - (int)pill.GetHeight() / 2
+                       - (int)canvas.CalcTextSize(value).width,
+                       text_top},
+                      value);
   };
 
   unsigned row = 0;
   if (!source.empty())
-    draw(GetStatusPillRect(row++, source), source, -1);
+    draw(GetStatusPillRect(row++, source), source, nullptr, -1);
 
   if (ballast_dump) {
     const auto &glide_polar = polar.glide_polar_task;
-    StaticString<32> ballast;
-    FormatBallast(ballast, glide_polar.GetBallastLitres());
+    StaticString<16> litres;
+    litres.Format("%.0f l", glide_polar.GetBallastLitres());
 
-    /* the pill empties along with the ballast */
-    draw(GetBallastPillRect(row, glide_polar), ballast,
-         glide_polar.GetBallastFraction());
+    /* the pill empties along with the ballast, from what there was
+       when the dump started */
+    const double start = polar.ballast_dump_start_litres;
+    draw(GetBallastPillRect(row, polar), _("Ballast"), litres,
+         start > 0 ? glide_polar.GetBallastLitres() / start : 0);
   }
 }
 

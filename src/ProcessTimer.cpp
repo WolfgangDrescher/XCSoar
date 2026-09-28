@@ -114,6 +114,11 @@ BallastDumpProcessTimer() noexcept
 
   static BallastDumpManager ballast_manager;
 
+  if (settings_computer.polar.ballast_timer_active &&
+      !ballast_manager.IsEnabled())
+    settings_computer.polar.ballast_dump_start_litres =
+      glide_polar.GetBallastLitres();
+
   // Start/Stop the BallastDumpManager
   ballast_manager.SetEnabled(settings_computer.polar.ballast_timer_active);
 
