@@ -72,8 +72,6 @@ MapLook::Initialise(const MapSettings &settings,
   final_glide_mode_icon.LoadResource(IDB_FINALGLIDE_ALL, false);
   abort_mode_icon.LoadResource(IDB_ABORT_ALL, false);
 
-  waiting_for_fix_icon.LoadResource(IDB_GPSSTATUS1_ALL, false);
-  no_gps_icon.LoadResource(IDB_GPSSTATUS2_ALL, false);
 
   topography.Initialise();
   airspace.Initialise(settings.airspace, topography.important_label_font);

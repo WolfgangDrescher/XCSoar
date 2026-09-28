@@ -27,9 +27,9 @@
 #include "Replay/Replay.hpp"
 #include "ui/canvas/Pen.hpp"
 #include "ui/canvas/Brush.hpp"
+#include "Asset.hpp"
 
 #ifdef ENABLE_OPENGL
-#include "Asset.hpp"
 #include "Hardware/CPU.hpp"
 #include "ui/canvas/opengl/Scope.hpp"
 #endif
@@ -340,48 +340,39 @@ GlueMapWindow::DrawGPSStatus(Canvas &canvas, const PixelRect &rc,
                              const NMEAInfo &info) const noexcept
 {
   const char *txt;
-  const MaskedIcon *icon;
+  bool alarm = false;
 
   if (!info.alive) {
-    icon = &look.no_gps_icon;
     txt = _("GPS not connected");
-  } else if (!info.location_available) {
-    icon = &look.waiting_for_fix_icon;
+    alarm = true;
+  } else if (!info.location_available)
     txt = _("GPS waiting for fix");
-  } else if (DEBUG_ALL_MAP_OVERLAYS) {
-    icon = &look.waiting_for_fix_icon;
+  else if (DEBUG_ALL_MAP_OVERLAYS)
     txt = "GPS status";
-  } else
+  else
     // early exit
     return;
 
-  const Font &font = *look.overlay.overlay_font;
-  canvas.Select(font);
+  canvas.Select(*look.overlay.overlay_font);
 
-  /* DrawMapScale paints the scale bar and the map-title line
-     (Simulator / REPLAY / …) after this overlay.  Reserve that
-     band (and bottom_margin) so the GPS label sits above the title. */
-  const int scale_band = (int)font.GetHeight()
-    + 2 * (int)Layout::GetTextPadding() + Layout::Scale(4);
-  const int title_band = (int)font.GetHeight()
-    + (int)Layout::GetTextPadding();
-  const int clear_bottom = rc.bottom - (int)bottom_margin
-    - scale_band - title_band - Layout::Scale(2);
-
-  const int row_height = std::max((int)icon->GetSize().height,
-                                  (int)font.GetHeight());
-  PixelPoint p(rc.left + Layout::FastScale(2),
-               clear_bottom - row_height);
-  icon->Draw(canvas, p);
-
-  p.x += icon->GetSize().width + Layout::FastScale(4);
-  p.y = clear_bottom - (int)font.GetAscentHeight()
-    - ((row_height - (int)font.GetHeight()) / 2);
-
+  /* a warning pill at the top centre, which nothing else takes: red
+     without a GPS, yellow while it waits for a fix */
   TextInBoxMode mode;
-  mode.shape = LabelShape::ROUNDED_BLACK;
+  mode.shape = LabelShape::PILL;
+  mode.align = TextInBoxMode::Alignment::CENTER;
+  if (!HasColors()) {
+    mode.pill_color = COLOR_BLACK;
+    mode.text_color = COLOR_WHITE;
+  } else if (alarm) {
+    mode.pill_color = COLOR_RED;
+    mode.text_color = COLOR_WHITE;
+  } else
+    mode.pill_color = COLOR_YELLOW;
 
-  TextInBox(canvas, txt, p, mode, rc, nullptr);
+  const int gap = Layout::Scale(4);
+  TextInBox(canvas, txt,
+            {rc.GetCenter().x, rc.top + gap + (int)Layout::GetTextPadding()},
+            mode, rc);
 }
 
 void
