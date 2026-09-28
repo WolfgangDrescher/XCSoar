@@ -183,10 +183,10 @@ GetPillHeight(const Font &font) noexcept
 
 void
 DrawPill(Canvas &canvas, const PixelRect &rc, Color color,
-         float fill, uint8_t opacity) noexcept
+         float fill, unsigned corner, uint8_t opacity) noexcept
 {
   /* a pill: the diameter of the corners is the box's height */
-  const PixelSize ellipse{unsigned(rc.GetHeight())};
+  const PixelSize ellipse{corner > 0 ? corner : unsigned(rc.GetHeight())};
 
   canvas.SelectNullPen();
 
@@ -217,7 +217,7 @@ DrawPill(Canvas &canvas, const PixelRect &rc, Color color,
     for (auto &layer : shadow.layers)
       layer.alpha = layer.alpha * opacity / 0xff;
 
-    DrawBoxShadow(rc, shadow, rc.GetHeight() / 2);
+    DrawBoxShadow(rc, shadow, ellipse.height / 2);
   } else
     /* no shadow on a slow CPU or without a stencil buffer: a black
        outline sets the pill off the map */

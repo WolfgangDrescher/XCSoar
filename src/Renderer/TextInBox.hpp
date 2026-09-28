@@ -60,16 +60,19 @@ GetPillHeight(const Font &font) noexcept;
 
 /**
  * Draw the box of a #LabelShape::PILL and its shadow, e.g. as the
- * background of something which is not text.
+ * background of something which is not text, or for a pill which
+ * holds more than one line of text.
  *
  * @param fill see #TextInBoxMode::fill
+ * @param corner the diameter of the round corners; 0 means the
+ * height of the box, for fully round ends
  * @param opacity scales the pill's opacity, for fading it out; only
  * OpenGL honours it
  */
 void
 DrawPill(Canvas &canvas, const PixelRect &rc,
          Color color = COLOR_WHITE, float fill = -1,
-         uint8_t opacity = 0xff) noexcept;
+         unsigned corner = 0, uint8_t opacity = 0xff) noexcept;
 
 bool
 TextInBox(Canvas &canvas, const char *value, PixelPoint p,
