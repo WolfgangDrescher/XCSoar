@@ -24,6 +24,8 @@ struct Look;
 struct GestureLook;
 class TopographyThread;
 class TerrainThread;
+struct NMEAInfo;
+struct ComputerSettings;
 class GlidePolar;
 struct UIState;
 
@@ -481,6 +483,13 @@ private:
   [[gnu::pure]]
   PixelRect GetBallastPillRect(unsigned row,
                                const GlidePolar &polar) const noexcept;
+
+  /**
+   * How many status pills are there in the top left corner?
+   */
+  [[gnu::pure]]
+  static unsigned GetStatusPillRows(const NMEAInfo &basic,
+                                    const ComputerSettings &settings) noexcept;
 
   /**
    * Draw the pills in the top left corner which tell about the data

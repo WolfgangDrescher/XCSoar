@@ -741,6 +741,16 @@ GlueMapWindow::GetBallastPillRect(unsigned row,
   return GetStatusPillRect(row, widest);
 }
 
+unsigned
+GlueMapWindow::GetStatusPillRows(const NMEAInfo &basic,
+                                 const ComputerSettings &settings) noexcept
+{
+  StaticString<32> source;
+  FormatDataSource(source, basic);
+  return !source.empty() +
+    (settings.polar.ballast_timer_active || DEBUG_ALL_MAP_OVERLAYS);
+}
+
 void
 GlueMapWindow::DrawStatusPills(Canvas &canvas,
                                [[maybe_unused]] const PixelRect &rc) const noexcept
@@ -854,6 +864,15 @@ GlueMapWindow::DrawThermalBand(Canvas &canvas,
   tb_rect.right = rc.left+Layout::Scale(25);
   tb_rect.top = Layout::Scale(2);
   tb_rect.bottom = (rc.bottom-rc.top)/5 - Layout::Scale(2);
+
+  /* below the status pills in the top left corner */
+  if (const unsigned rows =
+        GetStatusPillRows(Basic(), GetComputerSettings());
+      rows > 0) {
+    const int shift = GetStatusPillRect(rows - 1, "").bottom;
+    tb_rect.top += shift;
+    tb_rect.bottom += shift;
+  }
 
   const ThermalBandRenderer &renderer = thermal_band_renderer;
   if (task != nullptr) {
