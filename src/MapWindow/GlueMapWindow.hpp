@@ -24,6 +24,7 @@ struct Look;
 struct GestureLook;
 class TopographyThread;
 class TerrainThread;
+struct UIState;
 
 /**
  * Debug aid for HUD layout work: draw every map overlay at once with
@@ -444,6 +445,16 @@ private:
    * bottom right corner.
    */
   void DrawWeatherPill(Canvas &canvas, const PixelRect &rc) const noexcept;
+
+  /**
+   * Format the text of the weather pill, cut off with an ellipsis if
+   * it is too long.
+   */
+  void FormatWeatherPill(StaticString<128> &buffer,
+                         const UIState &ui_state) const noexcept;
+
+  [[gnu::pure]]
+  PixelRect GetWeatherPillRect(const char *text) const noexcept;
 
   /**
    * Format the text of the pill which tells about the data source

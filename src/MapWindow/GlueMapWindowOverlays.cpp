@@ -28,6 +28,7 @@
 #include "ui/canvas/Pen.hpp"
 #include "ui/canvas/Brush.hpp"
 #include "Asset.hpp"
+#include "util/UTF8.hpp"
 
 #ifdef ENABLE_OPENGL
 #include "Hardware/CPU.hpp"
@@ -605,15 +606,12 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
 }
 
 void
-GlueMapWindow::DrawWeatherPill(Canvas &canvas,
-                               const PixelRect &rc) const noexcept
+GlueMapWindow::FormatWeatherPill(StaticString<128> &buffer,
+                                 const UIState &ui_state) const noexcept
 {
-  const UIState &ui_state = GetUIState();
-  if (ui_state.map_overlay_title.empty())
-    return;
-
-  StaticString<128> buffer;
   buffer = ui_state.map_overlay_title.c_str();
+  if (buffer.empty())
+    return;
 
   /* say so if the overlay has nothing on the map, lest the pilot take
      the missing colours for a forecast of nothing */
@@ -633,27 +631,64 @@ GlueMapWindow::DrawWeatherPill(Canvas &canvas,
 #endif
 
     if (!drawn) {
-      buffer += " · ";
+      buffer += " ";
       buffer += C_("Status", "No data");
     }
   }
 
+  /* a long layer name must not reach into the map scale: cut it off
+     at half the width of the map */
+  const Font &font = *look.overlay.overlay_font;
+  const unsigned max_width = GetClientRect().GetWidth() / 2
+    - GetPillHeight(font);
+  if (font.TextSize(buffer).width <= max_width)
+    return;
+
+  /* drop characters until the text with an ellipsis fits */
+  StaticString<128> cut;
+  do {
+    buffer.buffer()[buffer.length() - 1] = '\0';
+    CropIncompleteUTF8(buffer.buffer());
+    cut.Format("%s…", buffer.c_str());
+  } while (!buffer.empty() && font.TextSize(cut).width > max_width);
+
+  buffer = cut;
+}
+
+PixelRect
+GlueMapWindow::GetWeatherPillRect(const char *text) const noexcept
+{
+  /* bottom right, level with the map scale pill */
+  const Font &font = *look.overlay.overlay_font;
+  const int height = GetPillHeight(font);
+  const int gap = Layout::Scale(4);
+  const int width = (int)font.TextSize(text).width + height;
+  const PixelRect rc = GetClientRect();
+  return {{rc.right - gap - width,
+           rc.bottom - (int)bottom_margin - gap - height},
+          PixelSize{width, height}};
+}
+
+void
+GlueMapWindow::DrawWeatherPill(Canvas &canvas,
+                               [[maybe_unused]] const PixelRect &rc) const noexcept
+{
+  StaticString<128> buffer;
+  FormatWeatherPill(buffer, GetUIState());
+  if (buffer.empty())
+    return;
+
   const Font &font = *look.overlay.overlay_font;
   canvas.Select(font);
 
-  /* bottom right, level with the flight mode bulb */
-  const int pill_height =
-    (int)font.GetHeight() + 2 * (int)Layout::GetTextPadding();
-  const int gap = Layout::Scale(4);
+  const PixelRect pill = GetWeatherPillRect(buffer);
+  DrawPill(canvas, pill);
 
-  TextInBoxMode mode;
-  mode.shape = LabelShape::PILL;
-  mode.align = TextInBoxMode::Alignment::RIGHT;
-  mode.vertical_position = TextInBoxMode::VerticalPosition::CENTERED;
-  TextInBox(canvas, buffer,
-            {rc.right - gap - pill_height / 2,
-             GetFlightModeBulb(rc).GetCenter().y},
-            mode, rc);
+  canvas.SetBackgroundTransparent();
+  canvas.SetTextColor(COLOR_BLACK);
+  canvas.DrawText({pill.left + (int)pill.GetHeight() / 2,
+                   pill.GetCenter().y - (int)font.GetHeight() / 2},
+                  buffer);
 }
 
 void
