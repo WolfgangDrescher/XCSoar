@@ -316,12 +316,11 @@ UpdateMapHudInfo(UIState &state) noexcept
     ? overlay_layout.overlay
     : PageLayout::Overlay::NONE;
 
-  /* the short title of the page; a page which is not configured
-     (e.g. "Map only") has no position */
+  /* the short title of the page; panning, or a special page like
+     "Map only", keeps the position of the page it was opened from */
   const auto &page_settings = GetUISettings().pages;
   state.map_page_number = state.map_page_count = 0;
-  if (!pages.special_page.IsDefined() &&
-      pages.current_index < page_settings.n_pages) {
+  if (pages.current_index < page_settings.n_pages) {
     char buffer[64];
     state.map_page_title =
       page_settings.MakeShortTitle(pages.current_index,
