@@ -66,6 +66,13 @@ struct PagesState {
    */
   PageLayout special_page;
 
+  /**
+   * Did a tap on the weather pill show or hide the weather controls,
+   * against the page's bottom area setting?  Reset when leaving the
+   * page.
+   */
+  bool weather_controls_toggled;
+
   std::array<PageState, MAX_PAGES> pages;
 
   void Clear();

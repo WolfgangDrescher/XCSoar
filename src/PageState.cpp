@@ -8,6 +8,7 @@ PagesState::Clear()
 {
   current_index = 0;
   special_page.SetUndefined();
+  weather_controls_toggled = false;
 
   for (auto &p : pages)
     p.Clear();

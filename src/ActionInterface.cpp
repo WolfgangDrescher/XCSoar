@@ -328,7 +328,7 @@ UpdateMapHudInfo(UIState &state) noexcept
 
   /* the weather controls show the layer and the time themselves */
   state.map_overlay_detailed =
-    layout.bottom != PageLayout::Bottom::WEATHER_CONTROLS;
+    PageActions::GetCurrentBottom() != PageLayout::Bottom::WEATHER_CONTROLS;
 
   BasicStringBuilder<char> builder{state.map_overlay_title.buffer(),
                                    state.map_overlay_title.capacity()};

@@ -350,6 +350,7 @@ PageActions::LeavePage()
   PagesState &state = CommonInterface::SetUIState().pages;
 
   LeaveWeatherOverlayPage(GetActiveLayout());
+  state.weather_controls_toggled = false;
 
   if (state.special_page.IsDefined())
     return;
@@ -569,6 +570,23 @@ LoadMain(PageLayout::Main main)
   }
 }
 
+/**
+ * The bottom area of the given layout, after a tap on the weather pill
+ * toggled the weather controls.
+ */
+[[gnu::pure]]
+static PageLayout::Bottom
+ToggledBottom(const PageLayout &layout) noexcept
+{
+  if (!CommonInterface::GetUIState().pages.weather_controls_toggled ||
+      !layout.UsesWeatherOverlay())
+    return layout.bottom;
+
+  return layout.bottom == PageLayout::Bottom::WEATHER_CONTROLS
+    ? PageLayout::Bottom::NOTHING
+    : PageLayout::Bottom::WEATHER_CONTROLS;
+}
+
 static void
 LoadBottom(const PageLayout &layout)
 {
@@ -623,6 +641,29 @@ LoadInfoBoxes(const PageLayout::InfoBoxConfig &config)
   }
 }
 
+PageLayout::Bottom
+PageActions::GetCurrentBottom() noexcept
+{
+  return ToggledBottom(GetCurrentLayout());
+}
+
+void
+PageActions::ToggleWeatherControls() noexcept
+{
+  const PageLayout &layout = GetCurrentLayout();
+  if (!layout.IsMapMain() || !layout.UsesWeatherOverlay())
+    return;
+
+  auto &toggled = CommonInterface::SetUIState().pages.weather_controls_toggled;
+  toggled = !toggled;
+
+  PageLayout active = layout;
+  active.bottom = ToggledBottom(layout);
+  LoadBottom(active);
+
+  ActionInterface::SendUIState();
+}
+
 void
 PageActions::LoadLayout(const PageLayout &layout)
 {
@@ -631,6 +672,7 @@ PageActions::LoadLayout(const PageLayout &layout)
 
   PageLayout active = layout;
   active.Normalise();
+  active.bottom = ToggledBottom(active);
 
   /* InfoBoxes and the bottom widget each resize the map; coalesce so
      the map jumps once to the final rectangle. */
@@ -688,7 +730,9 @@ PageActions::RestoreBottom()
 
   /* Always apply the configured bottom.  A prior restore may have updated
      special_page.bottom without tearing down a SetCustomBottom widget. */
-  LoadBottom(configured_page);
+  PageLayout bottom_page = configured_page;
+  bottom_page.bottom = ToggledBottom(configured_page);
+  LoadBottom(bottom_page);
 }
 
 GlueMapWindow *

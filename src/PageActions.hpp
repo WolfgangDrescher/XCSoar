@@ -24,6 +24,19 @@ namespace PageActions
   const PageLayout &GetCurrentLayout();
 
   /**
+   * Returns the bottom area which is currently visible: the one of
+   * GetCurrentLayout(), unless the weather controls were toggled.
+   */
+  [[gnu::pure]]
+  PageLayout::Bottom GetCurrentBottom() noexcept;
+
+  /**
+   * Shows or hides the weather controls on a page with a weather
+   * overlay, until the page is left.
+   */
+  void ToggleWeatherControls() noexcept;
+
+  /**
    * True after pan was disabled without Restore(), leaving the transient
    * FullScreen layout active while a different page is configured.
    */
