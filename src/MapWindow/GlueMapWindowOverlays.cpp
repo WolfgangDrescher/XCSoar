@@ -359,10 +359,10 @@ GlueMapWindow::DrawGPSStatus(Canvas &canvas, const PixelRect &rc,
   canvas.Select(font);
 
   /* DrawMapScale paints the scale bar and the map-title line
-     (AUTO / Simulator / REPLAY / …) after this overlay.  Reserve that
+     (Simulator / REPLAY / …) after this overlay.  Reserve that
      band (and bottom_margin) so the GPS label sits above the title. */
-  const int scale_band = (int)font.GetCapitalHeight()
-    + (int)Layout::GetTextPadding();
+  const int scale_band = (int)font.GetHeight()
+    + 2 * (int)Layout::GetTextPadding() + Layout::Scale(4);
   const int title_band = (int)font.GetHeight()
     + (int)Layout::GetTextPadding();
   const int clear_bottom = rc.bottom - (int)bottom_margin
@@ -558,7 +558,8 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
       background.AreContoursVisible())
     contour_spacing_m = background.GetContourSpacing();
 
-  RenderMapScale(canvas, projection, scale_pos, look.overlay, contour_spacing_m);
+  RenderMapScale(canvas, projection, scale_pos, look.overlay,
+                 contour_spacing_m, GetMapSettings().auto_zoom_enabled);
 
   if (!projection.IsValid())
     return;
@@ -566,9 +567,6 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
   StaticString<256> buffer;
 
   buffer.clear();
-
-  if (GetMapSettings().auto_zoom_enabled)
-    buffer = "AUTO ";
 
   switch (follow_mode) {
   case FOLLOW_SELF:
@@ -613,8 +611,9 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
 
     const Font &font = *look.overlay.overlay_font;
     canvas.Select(font);
-    const int height = font.GetCapitalHeight()
-        + Layout::GetTextPadding();
+    /* above the map scale pill (see RenderMapScale()) */
+    const int height = font.GetHeight() + 2 * Layout::GetTextPadding()
+        + Layout::Scale(4);
 
     TextInBoxMode mode;
     mode.vertical_position = TextInBoxMode::VerticalPosition::ABOVE;
