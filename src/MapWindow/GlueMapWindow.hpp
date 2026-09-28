@@ -425,6 +425,27 @@ private:
   void DrawMapScale(Canvas &canvas, const PixelRect &rc,
                     const MapWindowProjection &projection) const noexcept;
   void DrawFlightMode(Canvas &canvas, const PixelRect &rc) const noexcept;
+
+  /**
+   * Format the text of the pill which tells about the data source
+   * (simulator, replay).  Empty if the data comes from the GPS.
+   */
+  static void FormatDataSource(StaticString<32> &buffer,
+                               const NMEAInfo &basic) noexcept;
+
+  /**
+   * The screen area of a status pill in the top left corner, counting
+   * rows from the top.
+   */
+  [[gnu::pure]]
+  PixelRect GetStatusPillRect(unsigned row,
+                              const char *text) const noexcept;
+
+  /**
+   * Draw the pills in the top left corner which tell about the data
+   * source (simulator, replay) and a running ballast dump.
+   */
+  void DrawStatusPills(Canvas &canvas, const PixelRect &rc) const noexcept;
   void DrawGPSStatus(Canvas &canvas, const PixelRect &rc,
                      const NMEAInfo &info) const noexcept;
   void DrawCrossHairs(Canvas &canvas) const noexcept;

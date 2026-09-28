@@ -569,17 +569,6 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
   }
 
   const UIState &ui_state = GetUIState();
-  if (Basic().gps.replay) {
-    if (backend_components != nullptr &&
-        backend_components->replay != nullptr)
-      buffer.AppendFormat(_("REPLAY %.0fx "),
-                          backend_components->replay->GetTimeScale());
-    else
-      buffer += _("REPLAY ");
-  } else if (Basic().gps.simulator) {
-    buffer += _("Simulator");
-    buffer += " ";
-  }
 
   if (!ui_state.map_scale_page_title.empty()) {
     buffer += "| ";
@@ -589,11 +578,6 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
     buffer += ui_state.panel_name;
     buffer += " ";
   }
-
-  if (GetComputerSettings().polar.ballast_timer_active)
-    buffer.AppendFormat(
-        "BALLAST %d LITERS ",
-        (int)GetComputerSettings().polar.glide_polar_task.GetBallastLitres());
 
   if (buffer.empty() && DEBUG_ALL_MAP_OVERLAYS)
     buffer = "Map title";
@@ -611,6 +595,85 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
     mode.shape = LabelShape::OUTLINED;
 
     TextInBox(canvas, buffer, {0, scale_pos.bottom - height}, mode, rc, nullptr);
+  }
+}
+
+void
+GlueMapWindow::FormatDataSource(StaticString<32> &buffer,
+                                const NMEAInfo &basic) noexcept
+{
+  buffer.clear();
+
+  if (basic.gps.replay) {
+    buffer = _("Replay");
+    if (backend_components != nullptr &&
+        backend_components->replay != nullptr)
+      buffer.AppendFormat(" %.0fx",
+                          backend_components->replay->GetTimeScale());
+  } else if (basic.gps.simulator || DEBUG_ALL_MAP_OVERLAYS)
+    buffer = _("Simulator");
+}
+
+PixelRect
+GlueMapWindow::GetStatusPillRect(unsigned row,
+                                 const char *text) const noexcept
+{
+  const Font &font = *look.overlay.overlay_font;
+  const int padding = Layout::GetTextPadding();
+  const int height = (int)font.GetHeight() + 2 * padding;
+  const int gap = Layout::Scale(4);
+
+  /* the round ends of a pill take half its height on either side */
+  const PixelPoint top_left{GetClientRect().left + gap,
+                            GetClientRect().top + gap +
+                            (int)row * (height + gap)};
+  return {top_left,
+          PixelSize{(int)font.TextSize(text).width + height + 1, height}};
+}
+
+void
+GlueMapWindow::DrawStatusPills(Canvas &canvas,
+                               const PixelRect &rc) const noexcept
+{
+  StaticString<32> source;
+  FormatDataSource(source, Basic());
+
+  const auto &polar = GetComputerSettings().polar;
+  const bool ballast_dump = polar.ballast_timer_active ||
+    DEBUG_ALL_MAP_OVERLAYS;
+
+  if (source.empty() && !ballast_dump)
+    return;
+
+  canvas.Select(*look.overlay.overlay_font);
+
+  const int padding = Layout::GetTextPadding();
+
+  /* TextInBox() takes the position of the text */
+  const auto draw = [&](unsigned row, const char *text,
+                        TextInBoxMode mode){
+    const PixelRect pill = GetStatusPillRect(row, text);
+    TextInBox(canvas, text,
+              {pill.left + (int)pill.GetHeight() / 2 + 1, pill.top + padding},
+              mode, rc);
+  };
+
+  TextInBoxMode mode;
+  mode.shape = LabelShape::PILL;
+
+  unsigned row = 0;
+  if (!source.empty())
+    draw(row++, source, mode);
+
+  if (ballast_dump) {
+    const auto &glide_polar = polar.glide_polar_task;
+    StaticString<32> ballast;
+    ballast.Format("%s %.0f l", _("Ballast"),
+                   glide_polar.GetBallastLitres());
+
+    /* the pill empties along with the ballast */
+    mode.fill = glide_polar.GetBallastFraction();
+    draw(row, ballast, mode);
   }
 }
 
