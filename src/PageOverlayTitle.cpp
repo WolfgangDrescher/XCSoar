@@ -9,6 +9,9 @@
 #include "util/StaticString.hxx"
 #include "util/StringBuilder.hxx"
 #include "util/Compiler.h"
+#include "Interface.hpp"
+#include "UIState.hpp"
+#include "time/BrokenDateTime.hpp"
 
 #ifdef HAVE_EDL
 #include "Formatter/UserUnits.hpp"
@@ -17,7 +20,6 @@
 #endif
 #ifdef HAVE_HTTP
 #include "DataGlobals.hpp"
-#include "Interface.hpp"
 #include "Weather/SkySight/SkySightClient.hpp"
 #include "Weather/xctherm/XCThermCatalog.hpp"
 #endif
@@ -119,4 +121,55 @@ AppendOverlayTitle(BasicStringBuilder<char> &builder,
   case PageLayout::Overlay::MAX:
     gcc_unreachable();
   }
+}
+
+std::chrono::system_clock::time_point
+GetOverlayForecastTime(const PageLayout &layout,
+                       const BrokenDateTime &now_utc) noexcept
+{
+  const auto &weather = CommonInterface::GetUIState().weather;
+
+  switch (layout.overlay) {
+  case PageLayout::Overlay::NONE:
+  case PageLayout::Overlay::MAX:
+    break;
+
+  case PageLayout::Overlay::RASP:
+    /* RASP times are local times of the current day */
+    if (weather.time.IsPlausible()) {
+      const auto now_local = now_utc.ToLocal();
+      return now_utc.ToTimePoint() +
+        (BrokenDateTime{now_local.GetDate(), weather.time}.ToTimePoint() -
+         now_local.ToTimePoint());
+    }
+
+    break;
+
+  case PageLayout::Overlay::EDL:
+    if (weather.edl.forecast_datetime.IsPlausible())
+      return weather.edl.forecast_datetime.ToTimePoint();
+
+    break;
+
+  case PageLayout::Overlay::XCTHERM:
+    /* XC Therm forecasts full UTC hours of the current day */
+    return BrokenDateTime{now_utc.GetDate(),
+                          BrokenTime(weather.xctherm_cursor.forecast_utc_hour,
+                                     0)}.ToTimePoint();
+
+  case PageLayout::Overlay::SKYSIGHT:
+#ifdef HAVE_HTTP
+    if (const auto skysight = DataGlobals::GetSkySight();
+        skysight != nullptr && !layout.skysight_overlay.empty())
+      if (const auto *layer =
+            skysight->GetSelectedLayer(layout.skysight_overlay.c_str());
+          layer != nullptr && !layer->SupportsLiveTiles() &&
+          layer->forecast_time != 0)
+        return std::chrono::system_clock::from_time_t(layer->forecast_time);
+#endif
+
+    break;
+  }
+
+  return {};
 }

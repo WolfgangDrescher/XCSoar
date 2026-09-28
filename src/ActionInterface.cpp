@@ -28,6 +28,7 @@
 #include "Terrain/RasterTerrain.hpp"
 #include "util/StringBuilder.hxx"
 #include "util/UTF8.hpp"
+#include "time/BrokenDateTime.hpp"
 
 using namespace CommonInterface;
 
@@ -337,6 +338,23 @@ UpdateMapHudInfo(UIState &state) noexcept
                        state.map_overlay_detailed);
   } catch (BasicStringBuilder<char>::Overflow) {
     CropIncompleteUTF8(state.map_overlay_title.buffer());
+  }
+
+  if (!state.map_overlay_detailed)
+    return;
+
+  /* a forecast which is not for now (the pilot looks ahead, or the
+     data is old) looks just like one which is: tell the difference,
+     in whole hours */
+  const BrokenDateTime now_utc = Basic().date_time_utc.IsPlausible()
+    ? Basic().date_time_utc
+    : BrokenDateTime::NowUTC();
+  const auto forecast_time = GetOverlayForecastTime(overlay_layout, now_utc);
+  if (forecast_time != std::chrono::system_clock::time_point{}) {
+    const auto hours = std::chrono::duration_cast<std::chrono::hours>
+      (forecast_time - now_utc.ToTimePoint()).count();
+    if (hours != 0)
+      state.map_overlay_title.AppendFormat(" · %+d h", (int)hours);
   }
 }
 
