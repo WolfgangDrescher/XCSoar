@@ -144,11 +144,12 @@ AppendShortTitleBase(BasicStringBuilder<char> &builder, const char *start,
 
 /**
  * Append what else sets a page apart, after the base of its short
- * title: full screen, a cross section, north up.
+ * title: the InfoBox set which is switched automatically (a page
+ * without InfoBoxes is just the map), a cross section, north up.
  */
 static void
 AppendShortTitleExtras(BasicStringBuilder<char> &builder, const char *start,
-                       const PageLayout &layout)
+                       const PageLayout &layout, const char *auto_panel_name)
 {
   const auto append = [&builder, start](const char *text){
     if (*start != '\0')
@@ -156,8 +157,12 @@ AppendShortTitleExtras(BasicStringBuilder<char> &builder, const char *start,
     builder.Append(text);
   };
 
-  if (!layout.infobox_config.enabled)
-    append(_("Full screen"));
+  const auto &infobox_config = layout.infobox_config;
+  if (infobox_config.enabled &&
+      (infobox_config.auto_switch ||
+       infobox_config.panel >= InfoBoxSettings::MAX_PANELS) &&
+      *auto_panel_name != '\0')
+    append(auto_panel_name);
   if (layout.bottom == PageLayout::Bottom::CROSS_SECTION)
     append(_("Cross section"));
   if (layout.main == PageLayout::Main::MAP_NORTH_UP)
@@ -167,6 +172,7 @@ AppendShortTitleExtras(BasicStringBuilder<char> &builder, const char *start,
 const char *
 PageSettings::MakeShortTitle(unsigned index,
                              const InfoBoxSettings &info_box_settings,
+                             const char *auto_panel_name,
                              std::span<char> buffer) const noexcept
 {
   assert(index < MAX_PAGES);
@@ -189,13 +195,11 @@ PageSettings::MakeShortTitle(unsigned index,
       BasicStringBuilder<char> other{other_buffer, sizeof(other_buffer)};
       AppendShortTitleBase(other, other_buffer, pages[i], info_box_settings);
       if (StringIsEqual(other_buffer, buffer.data())) {
-        AppendShortTitleExtras(builder, buffer.data(), pages[index]);
+        AppendShortTitleExtras(builder, buffer.data(), pages[index],
+                               auto_panel_name);
         break;
       }
     }
-
-    if (buffer.front() == '\0')
-      builder.Append(_("Map"));
   } catch (BasicStringBuilder<char>::Overflow) {
     CropIncompleteUTF8(buffer.data());
   }

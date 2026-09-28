@@ -326,13 +326,11 @@ UpdateMapHudInfo(UIState &state) noexcept
     state.map_page_title =
       page_settings.MakeShortTitle(pages.current_index,
                                    GetUISettings().info_boxes,
-                                   std::span{buffer});
+                                   state.panel_name, std::span{buffer});
     state.map_page_number = pages.current_index + 1;
     state.map_page_count = page_settings.n_pages;
   } else
-    state.map_page_title = layout.infobox_config.enabled
-      ? _("Map")
-      : _("Full screen");
+    state.map_page_title.clear();
 
   state.map_overlay_title.clear();
   state.map_overlay_detail.clear();

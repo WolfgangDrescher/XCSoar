@@ -425,10 +425,10 @@ GlueMapWindow::DrawFlightMode(Canvas &canvas,
     DrawBoxShadow(bulb, BoxShadowStyle::FLOATING, radius);
 #endif
 
-  /* the tube names the page, unless it is a plain map page */
+  /* the tube names the page, unless it is a plain map page without a
+     title */
   const auto &ui_state = GetUIState();
-  if (!ui_state.map_page_title.empty() &&
-      !StringIsEqual(ui_state.map_page_title, _("Map"))) {
+  if (!ui_state.map_page_title.empty()) {
     /* the tube ends at the middle of the bulb, which hides its round
        end */
     const int padding = Layout::GetTextPadding();
