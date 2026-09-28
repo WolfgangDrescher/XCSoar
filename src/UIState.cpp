@@ -13,7 +13,8 @@ UIState::Clear()
   panel_index = 0;
   panel_name.clear();
   map_infobox_set.clear();
-  map_scale_page_title.clear();
+  map_overlay_title.clear();
+  map_overlay_detailed = false;
   page_overlay = PageLayout::Overlay::NONE;
   pages.Clear();
   page_indicator_time = {};

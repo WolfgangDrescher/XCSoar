@@ -590,48 +590,58 @@ GlueMapWindow::DrawMapScale(Canvas &canvas, const PixelRect &rc,
 
   RenderMapScale(canvas, projection, scale_pos, look.overlay,
                  contour_spacing_m, GetMapSettings().auto_zoom_enabled);
+}
 
-  if (!projection.IsValid())
+void
+GlueMapWindow::DrawWeatherPill(Canvas &canvas,
+                               const PixelRect &rc) const noexcept
+{
+  const UIState &ui_state = GetUIState();
+  if (ui_state.map_overlay_title.empty())
     return;
 
-  StaticString<256> buffer;
+  StaticString<128> buffer;
+  buffer = ui_state.map_overlay_title.c_str();
 
-  buffer.clear();
+  /* say so if the overlay has nothing on the map, lest the pilot take
+     the missing colours for a forecast of nothing */
+  if (ui_state.map_overlay_detailed) {
+    bool drawn = false;
+    if (ui_state.page_overlay == PageLayout::Overlay::RASP)
+      drawn = rasp_renderer != nullptr;
+#ifdef ENABLE_OPENGL
+    else {
+#ifdef HAVE_HTTP
+      for (unsigned i = 0; i < MapWindowOverlay::MAX_MAP_OVERLAYS; ++i)
+        drawn = drawn || GetOverlay(i) != nullptr;
+#else
+      drawn = GetOverlay() != nullptr;
+#endif
+    }
+#endif
 
-  switch (follow_mode) {
-  case FOLLOW_SELF:
-    break;
-
-  case FOLLOW_PAN:
-    buffer += "PAN ";
-    break;
+    if (!drawn) {
+      buffer += " · ";
+      buffer += C_("Status", "No data");
+    }
   }
 
-  const UIState &ui_state = GetUIState();
+  const Font &font = *look.overlay.overlay_font;
+  canvas.Select(font);
 
-  if (!ui_state.map_scale_page_title.empty()) {
-    buffer += "| ";
-    buffer += ui_state.map_scale_page_title;
-    buffer += " ";
-  }
+  /* bottom right, level with the flight mode bulb */
+  const int pill_height =
+    (int)font.GetHeight() + 2 * (int)Layout::GetTextPadding();
+  const int gap = Layout::Scale(4);
 
-  if (buffer.empty() && DEBUG_ALL_MAP_OVERLAYS)
-    buffer = "Map title";
-
-  if (!buffer.empty()) {
-
-    const Font &font = *look.overlay.overlay_font;
-    canvas.Select(font);
-    /* above the map scale pill (see RenderMapScale()) */
-    const int height = font.GetHeight() + 2 * Layout::GetTextPadding()
-        + Layout::Scale(4);
-
-    TextInBoxMode mode;
-    mode.vertical_position = TextInBoxMode::VerticalPosition::ABOVE;
-    mode.shape = LabelShape::OUTLINED;
-
-    TextInBox(canvas, buffer, {0, scale_pos.bottom - height}, mode, rc, nullptr);
-  }
+  TextInBoxMode mode;
+  mode.shape = LabelShape::PILL;
+  mode.align = TextInBoxMode::Alignment::RIGHT;
+  mode.vertical_position = TextInBoxMode::VerticalPosition::CENTERED;
+  TextInBox(canvas, buffer,
+            {rc.right - gap - pill_height / 2,
+             GetFlightModeBulb(rc).GetCenter().y},
+            mode, rc);
 }
 
 void

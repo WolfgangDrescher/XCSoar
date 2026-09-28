@@ -64,10 +64,18 @@ struct UIState {
   StaticString<32u> map_infobox_set;
 
   /**
-   * Pre-rendered map page title for the map scale overlay (draw thread).
-   * Empty when the current page has no weather overlay.
+   * The text of the weather pill on the map: the source of the page's
+   * weather overlay, and while the bottom area does not show the
+   * weather controls also its layer and forecast offset.  Empty when
+   * the page has no weather overlay.
    */
-  StaticString<128> map_scale_page_title;
+  StaticString<96> map_overlay_title;
+
+  /**
+   * Does #map_overlay_title describe the overlay in detail, i.e. are
+   * the weather controls hidden?
+   */
+  bool map_overlay_detailed;
 
   /**
    * Overlay of the current map page.

@@ -25,14 +25,18 @@
 void
 AppendOverlayTitle(BasicStringBuilder<char> &builder,
                    const PageLayout &layout,
-                   const RaspStore *rasp)
+                   const RaspStore *rasp,
+                   bool with_layer)
 {
   switch (layout.overlay) {
   case PageLayout::Overlay::NONE:
     break;
 
   case PageLayout::Overlay::RASP:
-    builder.Append(", RASP");
+    builder.Append("RASP");
+    if (!with_layer)
+      break;
+
     if (rasp != nullptr &&
         layout.rasp_field >= 0 &&
         unsigned(layout.rasp_field) < rasp->GetItemCount()) {
@@ -48,7 +52,10 @@ AppendOverlayTitle(BasicStringBuilder<char> &builder,
     break;
 
   case PageLayout::Overlay::EDL:
-    builder.Append(", EDL");
+    builder.Append("EDL");
+    if (!with_layer)
+      break;
+
 #ifdef HAVE_EDL
     {
       EDL::EnsureInitialised();
@@ -68,7 +75,10 @@ AppendOverlayTitle(BasicStringBuilder<char> &builder,
     break;
 
   case PageLayout::Overlay::XCTHERM:
-    builder.Append(", XC Therm");
+    builder.Append("XC Therm");
+    if (!with_layer)
+      break;
+
 #ifdef HAVE_HTTP
     {
       builder.Append(' ');
@@ -88,7 +98,10 @@ AppendOverlayTitle(BasicStringBuilder<char> &builder,
     break;
 
   case PageLayout::Overlay::SKYSIGHT:
-    builder.Append(" | SkySight");
+    builder.Append("SkySight");
+    if (!with_layer)
+      break;
+
     if (!layout.skysight_overlay.empty()) {
       const char *label = layout.skysight_overlay.c_str();
 #ifdef HAVE_HTTP
@@ -98,7 +111,7 @@ AppendOverlayTitle(BasicStringBuilder<char> &builder,
             layer != nullptr)
           label = layer->name.c_str();
 #endif
-      builder.Append(": ");
+      builder.Append(' ');
       builder.Append(label);
     }
     break;

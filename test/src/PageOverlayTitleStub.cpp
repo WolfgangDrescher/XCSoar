@@ -12,14 +12,18 @@
 void
 AppendOverlayTitle(BasicStringBuilder<char> &builder,
                    const PageLayout &layout,
-                   const RaspStore *rasp)
+                   const RaspStore *rasp,
+                   bool with_layer)
 {
   switch (layout.overlay) {
   case PageLayout::Overlay::NONE:
     break;
 
   case PageLayout::Overlay::RASP:
-    builder.Append(", RASP");
+    builder.Append("RASP");
+    if (!with_layer)
+      break;
+
     if (rasp != nullptr &&
         layout.rasp_field >= 0 &&
         unsigned(layout.rasp_field) < rasp->GetItemCount()) {
@@ -35,15 +39,18 @@ AppendOverlayTitle(BasicStringBuilder<char> &builder,
     break;
 
   case PageLayout::Overlay::EDL:
-    builder.Append(", EDL");
+    builder.Append("EDL");
     break;
 
   case PageLayout::Overlay::XCTHERM:
-    builder.Append(", XC Therm");
+    builder.Append("XC Therm");
     break;
 
   case PageLayout::Overlay::SKYSIGHT:
-    builder.Append(", SkySight");
+    builder.Append("SkySight");
+    if (!with_layer)
+      break;
+
     if (!layout.skysight_overlay.empty()) {
       builder.Append(' ');
       builder.Append(layout.skysight_overlay.c_str());

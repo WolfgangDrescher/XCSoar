@@ -21,10 +21,13 @@
 #include "DataGlobals.hpp"
 #include "PageActions.hpp"
 #include "PageSettings.hpp"
+#include "PageOverlayTitle.hpp"
 #include "Weather/Features.hpp"
 #include "DataComponents.hpp"
 #include "LogFile.hpp"
 #include "Terrain/RasterTerrain.hpp"
+#include "util/StringBuilder.hxx"
+#include "util/UTF8.hpp"
 
 using namespace CommonInterface;
 
@@ -34,7 +37,7 @@ SendGetComputerSettings() noexcept;
 }
 
 static void
-UpdateMapScalePageInfo(UIState &state) noexcept;
+UpdateMapHudInfo(UIState &state) noexcept;
 
 void
 XCSoarInterface::ReceiveGPS() noexcept
@@ -264,7 +267,7 @@ ActionInterface::SendMapSettings(const bool trigger_draw) noexcept
 void
 ActionInterface::SendUIState(const bool trigger_draw) noexcept
 {
-  UpdateMapScalePageInfo(SetUIState());
+  UpdateMapHudInfo(SetUIState());
 
   main_window->SetUIState(GetUIState());
 
@@ -291,14 +294,14 @@ GetPanelIndex(const UIState &ui_state)
 }
 
 static void
-UpdateMapScalePageInfo(UIState &state) noexcept
+UpdateMapHudInfo(UIState &state) noexcept
 {
   const PagesState &pages = state.pages;
   const PageLayout &configured = PageActions::GetConfiguredLayout();
   const PageLayout &layout = PageActions::GetCurrentLayout();
 
   /* Pan fullscreen keeps the configured map overlay visible — retain its
-     type for RASP HUD logic and show the active layer in the PAN string. */
+     type for RASP HUD logic and show the active layer in its pill. */
   const PageLayout &overlay_layout =
     (pages.special_page.IsDefined() &&
      pages.special_page == PageLayout::FullScreen() &&
@@ -317,18 +320,23 @@ UpdateMapScalePageInfo(UIState &state) noexcept
   if (state.auxiliary_enabled && !main_window->GetFullScreen())
     state.map_infobox_set = state.panel_name;
 
-  state.map_scale_page_title.clear();
+  state.map_overlay_title.clear();
+  state.map_overlay_detailed = false;
+  if (state.page_overlay == PageLayout::Overlay::NONE)
+    return;
 
-  if (overlay_layout.IsMapMain() &&
-      overlay_layout.overlay != PageLayout::Overlay::NONE) {
-    const auto &settings = CommonInterface::GetUISettings();
-    const char *title = overlay_layout.MakeTitle(
-      settings.info_boxes,
-      std::span{state.map_scale_page_title.data(),
-                state.map_scale_page_title.capacity()},
-      DataGlobals::GetRasp().get(), true);
-    if (title != nullptr)
-      state.map_scale_page_title = title;
+  /* the weather controls show the layer and the time themselves */
+  state.map_overlay_detailed =
+    layout.bottom != PageLayout::Bottom::WEATHER_CONTROLS;
+
+  BasicStringBuilder<char> builder{state.map_overlay_title.buffer(),
+                                   state.map_overlay_title.capacity()};
+  try {
+    AppendOverlayTitle(builder, overlay_layout,
+                       DataGlobals::GetRasp().get(),
+                       state.map_overlay_detailed);
+  } catch (BasicStringBuilder<char>::Overflow) {
+    CropIncompleteUTF8(state.map_overlay_title.buffer());
   }
 }
 
@@ -345,13 +353,13 @@ ActionInterface::UpdateDisplayMode() noexcept
   const auto &panel = settings.info_boxes.panels[state.panel_index];
   state.panel_name = gettext(panel.name);
 
-  UpdateMapScalePageInfo(state);
+  UpdateMapHudInfo(state);
 }
 
 void
 ActionInterface::SendUIState() noexcept
 {
-  UpdateMapScalePageInfo(SetUIState());
+  UpdateMapHudInfo(SetUIState());
 
   /* force-update all InfoBoxes just in case the display mode has
      changed */

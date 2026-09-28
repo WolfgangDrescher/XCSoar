@@ -73,7 +73,10 @@ PageLayout::MakeTitle(const InfoBoxSettings &info_box_settings,
         builder.Append(_("Map (Full screen)"));
     }
 
-    AppendOverlayTitle(builder, *this, rasp);
+    if (overlay != Overlay::NONE) {
+      builder.Append(", ");
+      AppendOverlayTitle(builder, *this, rasp);
+    }
 
     switch (bottom) {
     case Bottom::NOTHING:

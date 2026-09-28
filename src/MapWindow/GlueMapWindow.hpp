@@ -440,6 +440,12 @@ private:
   void DrawFlightMode(Canvas &canvas, const PixelRect &rc) const noexcept;
 
   /**
+   * Draw the pill which names the page's weather overlay, in the
+   * bottom right corner.
+   */
+  void DrawWeatherPill(Canvas &canvas, const PixelRect &rc) const noexcept;
+
+  /**
    * Format the text of the pill which tells about the data source
    * (simulator, replay).  Empty if the data comes from the GPS.
    */
