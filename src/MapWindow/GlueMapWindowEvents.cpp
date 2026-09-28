@@ -62,9 +62,14 @@ GlueMapWindow::OnDestroy() noexcept
 }
 
 bool
-GlueMapWindow::OnMouseDouble([[maybe_unused]] PixelPoint p) noexcept
+GlueMapWindow::OnMouseDouble(PixelPoint p) noexcept
 {
   map_item_timer.Cancel();
+
+  /* a second tap on a pill is a tap of its own, not a double tap which
+     opens the menu */
+  if (GetPillAt(p) != MapPill::NONE)
+    return OnMouseDown(p);
 
   mouse_down_clock.Update();
 
