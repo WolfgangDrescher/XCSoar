@@ -371,6 +371,18 @@ struct PageSettings {
   void SetDefaults() noexcept;
 
   /**
+   * Make a short title for the given page which names only what sets
+   * it apart from the other pages: a main area which is no map, a
+   * fixed InfoBox set, and only where two pages would get the same
+   * title, full screen, a cross section or north up.  A plain map page
+   * is "Map".
+   */
+  [[nodiscard]]
+  const char *MakeShortTitle(unsigned index,
+                             const InfoBoxSettings &info_box_settings,
+                             std::span<char> buffer) const noexcept;
+
+  /**
    * Eliminate empty pages to make the array contiguous.
    */
   void Compress() noexcept;
