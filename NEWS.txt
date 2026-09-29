@@ -101,20 +101,22 @@ Version 7.46 - not yet released
     filled dot marks the current page
   - split the text line above the map scale into pills: GPS warnings
     at the top centre, simulator, replay and a running ballast dump in
-    the top left corner, the weather overlay in the bottom right
-    corner next to the map scale; drop AUTO, PAN and the page title
-    from the map
+    the top left corner, the weather overlay in two lines above the
+    map scale; drop AUTO, PAN and the page title from the map
   - draw the map scale and the contour spacing as one pill, with an
     "A" badge while auto zoom is on
-  - show the flight mode symbol in the bottom left corner, with the
-    name of a fixed InfoBox set attached to it
+  - show the flight mode symbol in the bottom right corner, with the
+    short title of the page attached to it
   - tell in the weather pill when a forecast is not for the current
-    hour or has no data on the map
+    hour (in days beyond 99 hours) or has no data on the map
   - show the litres left in the ballast pill, which empties with the
     ballast
   - open the replay dialogue, the flight setup or the weather controls
     by tapping the replay, ballast or weather pill
   - move the thermal band below the pills in the top left corner
+  - do not open the menu on a double tap on a pill
+  - name a page by its automatic InfoBox set instead of "Map" or
+    "Full screen", and keep the page position while panning
 * airspace
   - keep airspace altitude labels readable when they would overlap #771
   - fill airspaces with a transparent colour; hatch patterns and the
