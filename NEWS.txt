@@ -99,10 +99,12 @@ Version 7.46 - not yet released
   - show a page indicator with one dot per configured screen page at
     the bottom of the map for two seconds after switching pages; the
     filled dot marks the current page
-  - split the text line above the map scale into pills: GPS warnings
-    at the top centre, simulator, replay and a running ballast dump in
-    the top left corner, the weather overlay in two lines above the
-    map scale; drop AUTO, PAN and the page title from the map
+  - split the text line above the map scale into pills: a stack in
+    the bottom left corner above the map scale, with error conditions
+    (GPS not connected, FLARM failure, low battery) on top, then
+    simulator and replay speed in yellow, then the weather overlay and
+    its layer as two pills; a running ballast dump in the top left
+    corner; drop AUTO, PAN and the page title from the map
   - draw the map scale and the contour spacing as one pill, with an
     "A" badge while auto zoom is on
   - show the flight mode symbol in the bottom right corner, with the
