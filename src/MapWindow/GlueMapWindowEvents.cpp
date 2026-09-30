@@ -192,22 +192,15 @@ GlueMapWindow::GetPillAt(PixelPoint p) const noexcept
   const auto &basic = CommonInterface::Basic();
   const auto &settings = CommonInterface::GetComputerSettings();
 
-  StaticString<32> source;
-  FormatDataSource(source, basic);
-  unsigned row = 0;
-  if (!source.empty() &&
-      contains(GetStatusPillRect(row++, source)) && basic.gps.replay)
-    return MapPill::REPLAY;
-
   if (settings.polar.ballast_timer_active &&
-      contains(GetBallastPillRect(row, settings.polar)))
+      contains(GetBallastPillRect(0, settings.polar)))
     return MapPill::BALLAST;
 
-  StaticString<32> weather;
-  StaticString<128> detail;
-  FormatWeatherPill(weather, detail, CommonInterface::GetUIState());
-  if (!weather.empty() && contains(GetWeatherPillRect(weather, detail)))
-    return MapPill::WEATHER;
+  PillStack stack;
+  LayoutPillStack(stack, basic, CommonInterface::GetUIState());
+  for (unsigned i = 0; i < stack.size; ++i)
+    if (contains(stack.pills[i].rc))
+      return stack.pills[i].tap;
 
   return MapPill::NONE;
 }
@@ -853,7 +846,7 @@ GlueMapWindow::OnPaintBuffer(Canvas &canvas) noexcept
   MapWindow::OnPaintBuffer(canvas);
 
   DrawMapScale(canvas, GetClientRect(), render_projection);
-  DrawWeatherPill(canvas, GetClientRect());
+  DrawPillStack(canvas, GetClientRect());
   DrawStatusPills(canvas, GetClientRect());
   if (IsPanChromeVisible() || DEBUG_ALL_MAP_OVERLAYS)
     DrawPanInfo(canvas);
@@ -907,6 +900,5 @@ GlueMapWindow::Render(Canvas &canvas, const PixelRect &rc) noexcept
     DrawFlightMode(canvas, rc);
     DrawFinalGlide(canvas, rc);
     DrawVario(canvas, rc);
-    DrawGPSStatus(canvas, rc, Basic());
   }
 }

@@ -444,23 +444,13 @@ private:
   void DrawFlightMode(Canvas &canvas, const PixelRect &rc) const noexcept;
 
   /**
-   * Draw the pill which names the page's weather overlay, in the
-   * bottom right corner.
-   */
-  void DrawWeatherPill(Canvas &canvas, const PixelRect &rc) const noexcept;
-
-  /**
-   * Format the two lines of the weather pill, cut off with an
-   * ellipsis if they are too long.  The detail is empty while the
-   * weather controls show it.
+   * Format the overlay name and the layer of the weather pills, cut
+   * off with an ellipsis if they are too long.  The detail is empty
+   * while the weather controls show it.
    */
   void FormatWeatherPill(StaticString<32> &title,
                          StaticString<128> &detail,
                          const UIState &ui_state) const noexcept;
-
-  [[gnu::pure]]
-  PixelRect GetWeatherPillRect(const char *title,
-                               const char *detail) const noexcept;
 
   /**
    * Format the text of the pill which tells about the data source
@@ -470,8 +460,8 @@ private:
                                const NMEAInfo &basic) noexcept;
 
   /**
-   * The screen area of a status pill in the top left corner, counting
-   * rows from the top.
+   * The screen area of the status pill in the top left corner,
+   * counting rows from the top.
    */
   [[gnu::pure]]
   PixelRect GetStatusPillRect(unsigned row,
@@ -492,12 +482,11 @@ private:
    * How many status pills are there in the top left corner?
    */
   [[gnu::pure]]
-  static unsigned GetStatusPillRows(const NMEAInfo &basic,
-                                    const ComputerSettings &settings) noexcept;
+  static unsigned GetStatusPillRows(const ComputerSettings &settings) noexcept;
 
   /**
-   * Draw the pills in the top left corner which tell about the data
-   * source (simulator, replay) and a running ballast dump.
+   * Draw the pill in the top left corner which tells about a running
+   * ballast dump.
    */
   void DrawStatusPills(Canvas &canvas, const PixelRect &rc) const noexcept;
 
@@ -518,6 +507,51 @@ private:
   };
 
   /**
+   * How urgent is a pill in the stack in the bottom left corner?
+   */
+  enum class PillSeverity : uint8_t {
+    /** plain information: white */
+    INFO,
+
+    /** something unusual, like the simulator: yellow */
+    CAUTION,
+
+    /** something which does not work and stays until it is fixed:
+        red */
+    ERROR,
+  };
+
+  struct StackPill {
+    StaticString<128> text;
+    PillSeverity severity;
+
+    /** what a tap on the pill does */
+    MapPill tap;
+
+    /** where the pill is on the screen; see LayoutPillStack() */
+    PixelRect rc;
+  };
+
+  /**
+   * The pills stacked above the map scale in the bottom left corner,
+   * from the top: error conditions, simulator and replay, the weather
+   * overlay and its layer.
+   */
+  struct PillStack {
+    std::array<StackPill, 8> pills;
+    unsigned size = 0;
+  };
+
+  /**
+   * Fill the stack with the pills which are due now, and place them
+   * above the map scale.
+   */
+  void LayoutPillStack(PillStack &stack, const NMEAInfo &basic,
+                       const UIState &ui_state) const noexcept;
+
+  void DrawPillStack(Canvas &canvas, const PixelRect &rc) const noexcept;
+
+  /**
    * Which pill is at the given point?
    */
   [[gnu::pure]]
@@ -527,8 +561,6 @@ private:
    * The pill pressed in #DRAG_PILL.
    */
   MapPill pressed_pill = MapPill::NONE;
-  void DrawGPSStatus(Canvas &canvas, const PixelRect &rc,
-                     const NMEAInfo &info) const noexcept;
   void DrawCrossHairs(Canvas &canvas) const noexcept;
   void DrawPanInfo(Canvas &canvas) const noexcept;
   void DrawThermalBand(Canvas &canvas, const PixelRect &rc) const noexcept;

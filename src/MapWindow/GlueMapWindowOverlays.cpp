@@ -341,46 +341,6 @@ GlueMapWindow::DrawPanInfo(Canvas &canvas) const noexcept
   }
 }
 
-void
-GlueMapWindow::DrawGPSStatus(Canvas &canvas, const PixelRect &rc,
-                             const NMEAInfo &info) const noexcept
-{
-  const char *txt;
-  bool alarm = false;
-
-  if (!info.alive) {
-    txt = _("GPS not connected");
-    alarm = true;
-  } else if (!info.location_available)
-    txt = _("GPS waiting for fix");
-  else if (DEBUG_ALL_MAP_OVERLAYS)
-    txt = "GPS status";
-  else
-    // early exit
-    return;
-
-  canvas.Select(*look.overlay.overlay_font);
-
-  /* a warning pill at the top centre, which nothing else takes: red
-     without a GPS, yellow while it waits for a fix */
-  TextInBoxMode mode;
-  mode.shape = LabelShape::PILL;
-  mode.align = TextInBoxMode::Alignment::CENTER;
-  if (!HasColors()) {
-    mode.pill_color = COLOR_BLACK;
-    mode.text_color = COLOR_WHITE;
-  } else if (alarm) {
-    mode.pill_color = COLOR_RED;
-    mode.text_color = COLOR_WHITE;
-  } else
-    mode.pill_color = COLOR_YELLOW;
-
-  const int gap = Layout::Scale(4);
-  TextInBox(canvas, txt,
-            {rc.GetCenter().x, rc.top + gap + (int)Layout::GetTextPadding()},
-            mode, rc);
-}
-
 PixelRect
 GlueMapWindow::GetFlightModeBulb(const PixelRect &rc) const noexcept
 {
@@ -681,53 +641,6 @@ GlueMapWindow::FormatWeatherPill(StaticString<32> &title,
   CutWithEllipsis(detail, font, max_width);
 }
 
-PixelRect
-GlueMapWindow::GetWeatherPillRect(const char *title,
-                                  const char *detail) const noexcept
-{
-  /* bottom left, above the map scale pill; two lines if there is a
-     detail */
-  const Font &font = *look.overlay.overlay_font;
-  const int line_height = GetPillHeight(font);
-  const int lines = *detail != '\0' ? 2 : 1;
-  const int height = line_height + (lines - 1) * (int)font.GetHeight();
-  const int gap = Layout::Scale(4);
-  const int width = (int)std::max(font.TextSize(title).width,
-                                  font.TextSize(detail).width)
-    + line_height;
-  const PixelRect rc = GetClientRect();
-  const int scale_top = rc.bottom - (int)bottom_margin - gap
-    - GetPillHeight(look.overlay.scale_font);
-  return {{rc.left + gap, scale_top - gap - height},
-          PixelSize{width, height}};
-}
-
-void
-GlueMapWindow::DrawWeatherPill(Canvas &canvas,
-                               [[maybe_unused]] const PixelRect &rc) const noexcept
-{
-  StaticString<32> title;
-  StaticString<128> detail;
-  FormatWeatherPill(title, detail, GetUIState());
-  if (title.empty())
-    return;
-
-  const Font &font = *look.overlay.overlay_font;
-  canvas.Select(font);
-
-  const PixelRect pill = GetWeatherPillRect(title, detail);
-  const int line_height = GetPillHeight(font);
-  DrawPill(canvas, pill, COLOR_WHITE, -1, line_height);
-
-  canvas.SetBackgroundTransparent();
-  canvas.SetTextColor(COLOR_BLACK);
-  const int x = pill.left + line_height / 2;
-  const int top = pill.top + (line_height - (int)font.GetHeight()) / 2;
-  canvas.DrawText({x, top}, title);
-  if (!detail.empty())
-    canvas.DrawText({x, top + (int)font.GetHeight()}, detail);
-}
-
 void
 GlueMapWindow::FormatDataSource(StaticString<32> &buffer,
                                 const NMEAInfo &basic) noexcept
@@ -779,62 +692,160 @@ GlueMapWindow::GetBallastPillRect(unsigned row,
 }
 
 unsigned
-GlueMapWindow::GetStatusPillRows(const NMEAInfo &basic,
-                                 const ComputerSettings &settings) noexcept
+GlueMapWindow::GetStatusPillRows(const ComputerSettings &settings) noexcept
 {
-  StaticString<32> source;
-  FormatDataSource(source, basic);
-  return !source.empty() +
-    (settings.polar.ballast_timer_active || DEBUG_ALL_MAP_OVERLAYS);
+  return settings.polar.ballast_timer_active || DEBUG_ALL_MAP_OVERLAYS;
+}
+
+/**
+ * Draw a pill with the text left-aligned, and a value right-aligned.
+ */
+static void
+DrawTextPill(Canvas &canvas, const Font &font, const PixelRect &pill,
+             const char *text, const char *value = nullptr,
+             float fill = -1, Color color = COLOR_WHITE,
+             Color text_color = COLOR_BLACK) noexcept
+{
+  DrawPill(canvas, pill, color, fill);
+  canvas.SetBackgroundTransparent();
+  canvas.SetTextColor(text_color);
+  const int text_top = pill.GetCenter().y - (int)font.GetHeight() / 2;
+  canvas.DrawText({pill.left + (int)pill.GetHeight() / 2, text_top}, text);
+  if (value != nullptr)
+    canvas.DrawText({pill.right - (int)pill.GetHeight() / 2
+                     - (int)canvas.CalcTextSize(value).width,
+                     text_top},
+                    value);
 }
 
 void
 GlueMapWindow::DrawStatusPills(Canvas &canvas,
                                [[maybe_unused]] const PixelRect &rc) const noexcept
 {
-  StaticString<32> source;
-  FormatDataSource(source, Basic());
-
   const auto &polar = GetComputerSettings().polar;
-  const bool ballast_dump = polar.ballast_timer_active ||
-    DEBUG_ALL_MAP_OVERLAYS;
-
-  if (source.empty() && !ballast_dump)
+  if (!polar.ballast_timer_active && !DEBUG_ALL_MAP_OVERLAYS)
     return;
 
   const Font &font = *look.overlay.overlay_font;
   canvas.Select(font);
 
-  /* the text left-aligned, and a value right-aligned */
-  const auto draw = [&](const PixelRect &pill, const char *text,
-                        const char *value, float fill){
-    DrawPill(canvas, pill, COLOR_WHITE, fill);
-    canvas.SetBackgroundTransparent();
-    canvas.SetTextColor(COLOR_BLACK);
-    const int text_top = pill.GetCenter().y - (int)font.GetHeight() / 2;
-    canvas.DrawText({pill.left + (int)pill.GetHeight() / 2, text_top},
-                    text);
-    if (value != nullptr)
-      canvas.DrawText({pill.right - (int)pill.GetHeight() / 2
-                       - (int)canvas.CalcTextSize(value).width,
-                       text_top},
-                      value);
+  const auto &glide_polar = polar.glide_polar_task;
+  StaticString<16> litres;
+  litres.Format("%.0f l", glide_polar.GetBallastLitres());
+
+  /* the pill empties along with the ballast, from what there was when
+     the dump started */
+  const double start = polar.ballast_dump_start_litres;
+  DrawTextPill(canvas, font, GetBallastPillRect(0, polar), _("Ballast"),
+               litres,
+               start > 0 ? glide_polar.GetBallastLitres() / start : 0);
+}
+
+void
+GlueMapWindow::LayoutPillStack(PillStack &stack, const NMEAInfo &basic,
+                               const UIState &ui_state) const noexcept
+{
+  stack.size = 0;
+  const auto add = [&stack](const char *text, PillSeverity severity,
+                            MapPill tap = MapPill::NONE){
+    if (stack.size < stack.pills.size()) {
+      auto &pill = stack.pills[stack.size++];
+      pill.text = text;
+      pill.severity = severity;
+      pill.tap = tap;
+    }
   };
 
-  unsigned row = 0;
+  /* error conditions first: they stay for as long as they last */
+  if (!basic.alive)
+    add(_("GPS not connected"), PillSeverity::ERROR);
+  else if (!basic.location_available)
+    add(_("GPS waiting for fix"), PillSeverity::CAUTION);
+  else if (DEBUG_ALL_MAP_OVERLAYS)
+    add("GPS status", PillSeverity::ERROR);
+
+  const auto &flarm_error = basic.flarm.error;
+  if (flarm_error.available.IsValid() && flarm_error.IsError())
+    add(_("FLARM failure"), PillSeverity::ERROR);
+  else if (flarm_error.available.IsValid() && flarm_error.IsWarning())
+    add(_("FLARM reduced function"), PillSeverity::CAUTION);
+  else if (DEBUG_ALL_MAP_OVERLAYS)
+    add("FLARM failure", PillSeverity::ERROR);
+
+  if (ui_state.battery_low || DEBUG_ALL_MAP_OVERLAYS)
+    add(_("Battery low"), PillSeverity::ERROR);
+
+  /* the simulator and the replay speed are unusual, but nothing is
+     broken */
+  StaticString<32> source;
+  FormatDataSource(source, basic);
   if (!source.empty())
-    draw(GetStatusPillRect(row++, source), source, nullptr, -1);
+    add(source, PillSeverity::CAUTION,
+        basic.gps.replay ? MapPill::REPLAY : MapPill::NONE);
 
-  if (ballast_dump) {
-    const auto &glide_polar = polar.glide_polar_task;
-    StaticString<16> litres;
-    litres.Format("%.0f l", glide_polar.GetBallastLitres());
+  /* the weather overlay, and its layer below it */
+  StaticString<32> weather;
+  StaticString<128> detail;
+  FormatWeatherPill(weather, detail, ui_state);
+  if (!weather.empty()) {
+    add(weather, PillSeverity::INFO, MapPill::WEATHER);
+    if (!detail.empty())
+      add(detail, PillSeverity::INFO, MapPill::WEATHER);
+  }
 
-    /* the pill empties along with the ballast, from what there was
-       when the dump started */
-    const double start = polar.ballast_dump_start_litres;
-    draw(GetBallastPillRect(row, polar), _("Ballast"), litres,
-         start > 0 ? glide_polar.GetBallastLitres() / start : 0);
+  /* place them above the map scale, the last one nearest to it */
+  const Font &font = *look.overlay.overlay_font;
+  const int height = GetPillHeight(font);
+  const int gap = Layout::Scale(4);
+  const PixelRect client = GetClientRect();
+  int bottom = client.bottom - (int)bottom_margin - gap
+    - GetPillHeight(look.overlay.scale_font) - gap;
+  for (unsigned i = stack.size; i-- > 0;) {
+    auto &pill = stack.pills[i];
+    const int width = (int)font.TextSize(pill.text).width + height;
+    pill.rc = {{client.left + gap, bottom - height},
+               PixelSize{width, height}};
+    bottom -= height + gap;
+  }
+}
+
+void
+GlueMapWindow::DrawPillStack(Canvas &canvas,
+                             [[maybe_unused]] const PixelRect &rc) const noexcept
+{
+  PillStack stack;
+  LayoutPillStack(stack, Basic(), GetUIState());
+  if (stack.size == 0)
+    return;
+
+  const Font &font = *look.overlay.overlay_font;
+  canvas.Select(font);
+
+  for (unsigned i = 0; i < stack.size; ++i) {
+    const auto &pill = stack.pills[i];
+
+    Color color = COLOR_WHITE, text_color = COLOR_BLACK;
+    switch (pill.severity) {
+    case PillSeverity::INFO:
+      break;
+
+    case PillSeverity::CAUTION:
+      if (HasColors())
+        color = COLOR_YELLOW;
+      break;
+
+    case PillSeverity::ERROR:
+      /* without colours, inverted stands out from the white pills */
+      if (HasColors())
+        color = COLOR_RED;
+      else
+        color = COLOR_BLACK;
+      text_color = COLOR_WHITE;
+      break;
+    }
+
+    DrawTextPill(canvas, font, pill.rc, pill.text, nullptr, -1, color,
+                 text_color);
   }
 }
 
@@ -912,7 +923,7 @@ GlueMapWindow::DrawThermalBand(Canvas &canvas,
 
   /* below the status pills in the top left corner */
   if (const unsigned rows =
-        GetStatusPillRows(Basic(), GetComputerSettings());
+        GetStatusPillRows(GetComputerSettings());
       rows > 0) {
     const int shift = GetStatusPillRect(rows - 1, "").bottom;
     tb_rect.top += shift;
