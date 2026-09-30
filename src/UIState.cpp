@@ -17,6 +17,7 @@ UIState::Clear()
   map_overlay_title.clear();
   map_overlay_detail.clear();
   map_overlay_detailed = false;
+  battery_low = false;
   page_overlay = PageLayout::Overlay::NONE;
   pages.Clear();
   page_indicator_time = {};

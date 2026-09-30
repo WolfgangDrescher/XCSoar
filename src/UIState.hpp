@@ -91,6 +91,12 @@ struct UIState {
   bool map_overlay_detailed;
 
   /**
+   * Is the internal battery low and not charging?  Shown as an error
+   * pill on the map for as long as it lasts.
+   */
+  bool battery_low;
+
+  /**
    * Overlay of the current map page.
    */
   PageLayout::Overlay page_overlay;
